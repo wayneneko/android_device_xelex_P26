@@ -10,8 +10,9 @@ $(call inherit-product, device/xelex/mt6789-common/common.mk)
 PRODUCT_AAPT_CONFIG := normal
 PRODUCT_AAPT_PREF_CONFIG := xxhdpi
 
-# Device settings
+# Device settings & BB10 Launcher
 PRODUCT_PACKAGES += \
+    BB10Launcher \
     DeviceSettings
 
 # Keylayout
