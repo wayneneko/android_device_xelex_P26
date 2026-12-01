@@ -5,6 +5,9 @@
 
 DEVICE_PATH := device/xelex/P26
 
+# Partitions (MindTheGapps is built inline; replace 1.18GB sideload reserve with 64MiB headroom)
+BOARD_PRODUCTIMAGE_PARTITION_RESERVED_SIZE := 67108864
+
 # Inherit from xelex mt6789-common
 include device/xelex/mt6789-common/BoardConfigCommon.mk
 
