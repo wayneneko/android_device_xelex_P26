@@ -1,0 +1,628 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Zinwa P26 Contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+package org.lineageos.settings.device.bb10;
+
+import android.content.ActivityNotFoundException;
+import android.content.BroadcastReceiver;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.ActivityInfo;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.database.ContentObserver;
+import android.graphics.drawable.Drawable;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+import android.text.TextUtils;
+import android.util.Log;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
+import androidx.preference.Preference;
+
+import com.android.settingslib.widget.MainSwitchPreference;
+import com.android.settingslib.widget.SettingsBasePreferenceFragment;
+
+import org.lineageos.settings.device.R;
+
+import java.text.Collator;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+public class BB10UiSettingsFragment extends SettingsBasePreferenceFragment {
+
+    private static final String TAG = "BB10UiSettingsFragment";
+
+    private static final String KEY_BB10_UI_ENABLED = "bb10_ui_enabled";
+    private static final String KEY_BB10_ICON_PACK = "bb10_icon_pack";
+    private static final String KEY_BB10_LAUNCHER_SETTINGS = "bb10_launcher_settings";
+
+    private static final String SECURE_KEY_BB10_UI_ENABLED = "bb10_ui_enabled";
+    public static final String SECURE_KEY_BB10_ICON_PACK = "bb10_icon_pack";
+
+    private static final String BB10_LAUNCHER_PACKAGE = "org.p26.bb10launcher";
+    private static final String LAUNCHER_3_PACKAGE = "com.android.launcher3";
+    private static final String BB10_LAUNCHER_SETTINGS_ACTIVITY =
+            "org.p26.bb10launcher.ui.settings.LauncherSettingsActivity";
+
+    private static final String[] ICON_PACK_INTENT_ACTIONS = new String[] {
+            "org.adw.launcher.THEMES",
+            "com.novalauncher.THEME",
+            "com.anddoes.launcher.THEME",
+            "com.teslacoilsw.launcher.THEME",
+            "com.gau.go.launcherex.theme",
+            "com.fede.launcher.THEME_ICONPACK",
+            "net.oneplus.launcher.icons.ACTION_PICK_ICON",
+            "ginlemon.smartlauncher.THEMES",
+            "ch.deletescape.lawnchair.ICONPACK",
+            "app.lawnchair.icons.THEMED_ICON",
+    };
+
+    private static final class IconPackOption {
+        final String packageName;
+        final String label;
+        final Drawable icon;
+
+        IconPackOption(@NonNull String packageName, @NonNull String label,
+                @Nullable Drawable icon) {
+            this.packageName = packageName;
+            this.label = label;
+            this.icon = icon;
+        }
+    }
+
+    private final Handler mHandler = new Handler(Looper.getMainLooper());
+    private MainSwitchPreference mMainSwitch;
+    private Preference mIconPackPref;
+    private Preference mLauncherSettingsPref;
+    private AlertDialog mIconPackDialog;
+    private boolean mPackageReceiverRegistered;
+    private boolean mUpdatingUi;
+
+    private final ContentObserver mSettingObserver = new ContentObserver(mHandler) {
+        @Override
+        public void onChange(boolean selfChange) {
+            refreshUiState();
+        }
+    };
+
+    private final BroadcastReceiver mPackageChangeReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            refreshUiState();
+        }
+    };
+
+    @Override
+    public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
+        setPreferencesFromResource(R.xml.bb10_ui_panel, rootKey);
+
+        mMainSwitch = findPreference(KEY_BB10_UI_ENABLED);
+        mIconPackPref = findPreference(KEY_BB10_ICON_PACK);
+        mLauncherSettingsPref = findPreference(KEY_BB10_LAUNCHER_SETTINGS);
+
+        if (mMainSwitch != null) {
+            mMainSwitch.setOnPreferenceChangeListener((preference, newValue) -> {
+                if (mUpdatingUi) {
+                    return true;
+                }
+                final Context context = getContext();
+                if (context == null) {
+                    return false;
+                }
+                final boolean enabled = Boolean.TRUE.equals(newValue);
+                if (!writeBB10UiEnabled(context, enabled)) {
+                    return false;
+                }
+                updateLauncherSettingsPreference(enabled, isBB10LauncherInstalled(context));
+                return true;
+            });
+        }
+
+        if (mIconPackPref != null) {
+            mIconPackPref.setOnPreferenceClickListener(preference -> {
+                showIconPackPickerDialog();
+                return true;
+            });
+        }
+
+        if (mLauncherSettingsPref != null) {
+            mLauncherSettingsPref.setOnPreferenceClickListener(preference -> {
+                launchBB10LauncherSettings();
+                return true;
+            });
+        }
+
+        refreshUiState();
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        final Context context = getContext();
+        if (context != null) {
+            try {
+                context.getContentResolver().registerContentObserver(
+                        Settings.Secure.getUriFor(SECURE_KEY_BB10_UI_ENABLED),
+                        false,
+                        mSettingObserver);
+                context.getContentResolver().registerContentObserver(
+                        Settings.Secure.getUriFor(SECURE_KEY_BB10_ICON_PACK),
+                        false,
+                        mSettingObserver);
+            } catch (Exception e) {
+                Log.w(TAG, "Failed to register BB10 UI settings ContentObserver", e);
+            }
+            registerPackageChangeReceiver(context);
+        }
+        refreshUiState();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        refreshUiState();
+    }
+
+    @Override
+    public void onStop() {
+        dismissIconPackDialog();
+        final Context context = getContext();
+        if (context != null) {
+            try {
+                context.getContentResolver().unregisterContentObserver(mSettingObserver);
+            } catch (Exception e) {
+                Log.w(TAG, "Failed to unregister BB10 UI settings ContentObserver", e);
+            }
+            unregisterPackageChangeReceiver(context);
+        }
+        super.onStop();
+    }
+
+    private void registerPackageChangeReceiver(@NonNull Context context) {
+        if (mPackageReceiverRegistered) {
+            return;
+        }
+        try {
+            final IntentFilter filter = new IntentFilter();
+            filter.addAction(Intent.ACTION_PACKAGE_ADDED);
+            filter.addAction(Intent.ACTION_PACKAGE_REMOVED);
+            filter.addAction(Intent.ACTION_PACKAGE_CHANGED);
+            filter.addAction(Intent.ACTION_PACKAGE_REPLACED);
+            filter.addDataScheme("package");
+            context.registerReceiver(mPackageChangeReceiver, filter, Context.RECEIVER_EXPORTED);
+            mPackageReceiverRegistered = true;
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to register package change receiver", e);
+        }
+    }
+
+    private void unregisterPackageChangeReceiver(@NonNull Context context) {
+        if (!mPackageReceiverRegistered) {
+            return;
+        }
+        try {
+            context.unregisterReceiver(mPackageChangeReceiver);
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to unregister package change receiver", e);
+        } finally {
+            mPackageReceiverRegistered = false;
+        }
+    }
+
+    private void dismissIconPackDialog() {
+        if (mIconPackDialog != null) {
+            try {
+                if (mIconPackDialog.isShowing()) {
+                    mIconPackDialog.dismiss();
+                }
+            } catch (Exception ignored) {
+            } finally {
+                mIconPackDialog = null;
+            }
+        }
+    }
+
+    private void refreshUiState() {
+        final Context context = getContext();
+        if (context == null) {
+            return;
+        }
+        final boolean installed = isBB10LauncherInstalled(context);
+        final boolean enabled = installed && readBB10UiEnabled(context);
+        final String iconPackSummary = resolveActiveIconPackSummary(context);
+
+        mUpdatingUi = true;
+        try {
+            if (mMainSwitch != null) {
+                mMainSwitch.setEnabled(installed);
+                if (mMainSwitch.isChecked() != enabled) {
+                    mMainSwitch.setChecked(enabled);
+                }
+            }
+            if (mIconPackPref != null) {
+                mIconPackPref.setEnabled(installed);
+                mIconPackPref.setSummary(iconPackSummary);
+            }
+            updateLauncherSettingsPreference(enabled, installed);
+        } finally {
+            mUpdatingUi = false;
+        }
+    }
+
+    private void updateLauncherSettingsPreference(boolean enabled, boolean installed) {
+        if (mLauncherSettingsPref != null) {
+            mLauncherSettingsPref.setEnabled(installed && enabled);
+        }
+    }
+
+    private void showIconPackPickerDialog() {
+        final Context context = getActivity();
+        if (context == null) {
+            return;
+        }
+        dismissIconPackDialog();
+
+        final PackageManager pm = context.getPackageManager();
+        final List<IconPackOption> options = discoverIconPacks(context, pm);
+        final String rawSelected = readSelectedIconPack(context);
+        final String effectiveSelected = (!rawSelected.isEmpty()
+                && isPackageInstalledAndEnabled(pm, rawSelected)) ? rawSelected : "";
+
+        final boolean showEmptyHint = options.size() <= 1;
+        final ArrayAdapter<IconPackOption> adapter =
+                new ArrayAdapter<IconPackOption>(context, 0, options) {
+                    @NonNull
+                    @Override
+                    public View getView(int position, @Nullable View convertView,
+                            @NonNull ViewGroup parent) {
+                        final Context viewContext = parent.getContext();
+                        final IconPackOption item = getItem(position);
+                        final RowHolder holder;
+                        final View rowView;
+                        if (convertView != null && convertView.getTag() instanceof RowHolder) {
+                            rowView = convertView;
+                            holder = (RowHolder) convertView.getTag();
+                        } else {
+                            holder = createPickerRow(viewContext);
+                            rowView = holder.root;
+                            rowView.setTag(holder);
+                        }
+                        if (item != null) {
+                            holder.iconView.setImageDrawable(item.icon);
+                            holder.titleView.setText(item.label);
+                            if (showEmptyHint && position == 0) {
+                                holder.summaryView.setText(R.string.bb10_icon_pack_empty_hint);
+                                holder.summaryView.setVisibility(View.VISIBLE);
+                            } else {
+                                holder.summaryView.setVisibility(View.GONE);
+                            }
+                            holder.radioButton.setChecked(
+                                    TextUtils.equals(item.packageName, effectiveSelected));
+                        }
+                        return rowView;
+                    }
+                };
+
+        final AlertDialog dialog = new AlertDialog.Builder(context)
+                .setTitle(R.string.bb10_icon_pack_title)
+                .setAdapter(adapter, (d, which) -> {
+                    if (which >= 0 && which < options.size()) {
+                        final IconPackOption chosen = options.get(which);
+                        writeSelectedIconPack(context, chosen.packageName);
+                        refreshUiState();
+                    }
+                    d.dismiss();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+
+        dialog.setOnDismissListener(d -> {
+            if (mIconPackDialog == d) {
+                mIconPackDialog = null;
+            }
+        });
+        mIconPackDialog = dialog;
+        dialog.show();
+    }
+
+    private static final class RowHolder {
+        final LinearLayout root;
+        final ImageView iconView;
+        final TextView titleView;
+        final TextView summaryView;
+        final RadioButton radioButton;
+
+        RowHolder(LinearLayout root, ImageView iconView, TextView titleView,
+                TextView summaryView, RadioButton radioButton) {
+            this.root = root;
+            this.iconView = iconView;
+            this.titleView = titleView;
+            this.summaryView = summaryView;
+            this.radioButton = radioButton;
+        }
+    }
+
+    @NonNull
+    private static RowHolder createPickerRow(@NonNull Context context) {
+        final float density = context.getResources().getDisplayMetrics().density;
+        final int padH = Math.round(24f * density);
+        final int padV = Math.round(12f * density);
+        final int iconSize = Math.round(36f * density);
+        final int iconGap = Math.round(16f * density);
+        final int summaryTopGap = Math.round(4f * density);
+        final int minHeight = Math.round(56f * density);
+
+        final LinearLayout root = new LinearLayout(context);
+        root.setOrientation(LinearLayout.HORIZONTAL);
+        root.setGravity(Gravity.CENTER_VERTICAL);
+        root.setMinimumHeight(minHeight);
+        root.setPaddingRelative(padH, padV, padH, padV);
+
+        final TypedValue selectableBg = new TypedValue();
+        if (context.getTheme().resolveAttribute(
+                android.R.attr.selectableItemBackground, selectableBg, true)) {
+            root.setBackgroundResource(selectableBg.resourceId);
+        }
+
+        final ImageView iconView = new ImageView(context);
+        iconView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        final LinearLayout.LayoutParams iconLp =
+                new LinearLayout.LayoutParams(iconSize, iconSize);
+        iconLp.setMarginEnd(iconGap);
+        root.addView(iconView, iconLp);
+
+        final LinearLayout textColumn = new LinearLayout(context);
+        textColumn.setOrientation(LinearLayout.VERTICAL);
+        final LinearLayout.LayoutParams textColLp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        textColLp.setMarginEnd(iconGap);
+
+        final TextView titleView = new TextView(context);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        titleView.setMaxLines(2);
+        titleView.setEllipsize(TextUtils.TruncateAt.END);
+        final TypedValue primaryColor = new TypedValue();
+        if (context.getTheme().resolveAttribute(
+                android.R.attr.textColorPrimary, primaryColor, true)) {
+            if (primaryColor.resourceId != 0) {
+                titleView.setTextColor(context.getColor(primaryColor.resourceId));
+            } else {
+                titleView.setTextColor(primaryColor.data);
+            }
+        }
+        textColumn.addView(titleView, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        final TextView summaryView = new TextView(context);
+        summaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        summaryView.setVisibility(View.GONE);
+        final TypedValue secondaryColor = new TypedValue();
+        if (context.getTheme().resolveAttribute(
+                android.R.attr.textColorSecondary, secondaryColor, true)) {
+            if (secondaryColor.resourceId != 0) {
+                summaryView.setTextColor(context.getColor(secondaryColor.resourceId));
+            } else {
+                summaryView.setTextColor(secondaryColor.data);
+            }
+        }
+        final LinearLayout.LayoutParams summaryLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        summaryLp.topMargin = summaryTopGap;
+        textColumn.addView(summaryView, summaryLp);
+
+        root.addView(textColumn, textColLp);
+
+        final RadioButton radioButton = new RadioButton(context);
+        radioButton.setClickable(false);
+        radioButton.setFocusable(false);
+        radioButton.setFocusableInTouchMode(false);
+        root.addView(radioButton, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        return new RowHolder(root, iconView, titleView, summaryView, radioButton);
+    }
+
+    @NonNull
+    private List<IconPackOption> discoverIconPacks(@NonNull Context context,
+            @NonNull PackageManager pm) {
+        final Map<String, IconPackOption> discoveredByPkg = new LinkedHashMap<>();
+        for (String action : ICON_PACK_INTENT_ACTIONS) {
+            final List<ResolveInfo> matches;
+            try {
+                matches = pm.queryIntentActivities(new Intent(action), 0);
+            } catch (Exception e) {
+                Log.w(TAG, "Failed querying icon packs for action=" + action, e);
+                continue;
+            }
+            if (matches == null) {
+                continue;
+            }
+            for (ResolveInfo ri : matches) {
+                final ActivityInfo ai = ri != null ? ri.activityInfo : null;
+                final ApplicationInfo appInfo = ai != null ? ai.applicationInfo : null;
+                if (appInfo == null || !appInfo.enabled) {
+                    continue;
+                }
+                final String pkg = appInfo.packageName;
+                if (TextUtils.isEmpty(pkg)
+                        || BB10_LAUNCHER_PACKAGE.equals(pkg)
+                        || LAUNCHER_3_PACKAGE.equals(pkg)
+                        || discoveredByPkg.containsKey(pkg)) {
+                    continue;
+                }
+                CharSequence rawLabel = pm.getApplicationLabel(appInfo);
+                if (TextUtils.isEmpty(rawLabel)) {
+                    rawLabel = ri.loadLabel(pm);
+                }
+                final String label = !TextUtils.isEmpty(rawLabel) ? rawLabel.toString().trim() : pkg;
+                Drawable icon = null;
+                try {
+                    icon = pm.getApplicationIcon(appInfo);
+                } catch (Exception ignored) {
+                }
+                if (icon == null) {
+                    try {
+                        icon = ri.loadIcon(pm);
+                    } catch (Exception ignored) {
+                    }
+                }
+                discoveredByPkg.put(pkg, new IconPackOption(pkg, label, icon));
+            }
+        }
+
+        final List<IconPackOption> sortedPacks = new ArrayList<>(discoveredByPkg.values());
+        final Collator collator = Collator.getInstance();
+        collator.setStrength(Collator.PRIMARY);
+        sortedPacks.sort((a, b) -> {
+            final int cmp = collator.compare(a.label, b.label);
+            return cmp != 0 ? cmp : a.packageName.compareTo(b.packageName);
+        });
+
+        final List<IconPackOption> result = new ArrayList<>(sortedPacks.size() + 1);
+        result.add(new IconPackOption(
+                "",
+                context.getString(R.string.bb10_icon_pack_default),
+                loadDefaultOptionIcon(context, pm)));
+        result.addAll(sortedPacks);
+        return result;
+    }
+
+    @Nullable
+    private Drawable loadDefaultOptionIcon(@NonNull Context context, @NonNull PackageManager pm) {
+        try {
+            return pm.getApplicationIcon(BB10_LAUNCHER_PACKAGE);
+        } catch (Exception ignored) {
+        }
+        try {
+            return context.getApplicationInfo().loadIcon(pm);
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    @NonNull
+    private String resolveActiveIconPackSummary(@NonNull Context context) {
+        final String defaultLabel = context.getString(R.string.bb10_icon_pack_default);
+        final String selectedPkg = readSelectedIconPack(context);
+        if (selectedPkg.isEmpty()) {
+            return defaultLabel;
+        }
+        final PackageManager pm = context.getPackageManager();
+        try {
+            final ApplicationInfo appInfo = pm.getApplicationInfo(selectedPkg, 0);
+            if (!appInfo.enabled) {
+                return defaultLabel;
+            }
+            final CharSequence label = pm.getApplicationLabel(appInfo);
+            return !TextUtils.isEmpty(label) ? label.toString() : selectedPkg;
+        } catch (PackageManager.NameNotFoundException e) {
+            return defaultLabel;
+        } catch (Exception e) {
+            Log.w(TAG, "Failed resolving label for icon pack " + selectedPkg, e);
+            return defaultLabel;
+        }
+    }
+
+    private boolean isPackageInstalledAndEnabled(@NonNull PackageManager pm,
+            @NonNull String packageName) {
+        try {
+            final ApplicationInfo appInfo = pm.getApplicationInfo(packageName, 0);
+            return appInfo != null && appInfo.enabled;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    @NonNull
+    private String readSelectedIconPack(@NonNull Context context) {
+        try {
+            final String value = Settings.Secure.getString(
+                    context.getContentResolver(),
+                    SECURE_KEY_BB10_ICON_PACK);
+            return value != null ? value.trim() : "";
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to read bb10_icon_pack", e);
+            return "";
+        }
+    }
+
+    private boolean writeSelectedIconPack(@NonNull Context context, @Nullable String packageName) {
+        final String normalized = packageName != null ? packageName.trim() : "";
+        try {
+            return Settings.Secure.putString(
+                    context.getContentResolver(),
+                    SECURE_KEY_BB10_ICON_PACK,
+                    normalized);
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to write bb10_icon_pack=" + normalized, e);
+            return false;
+        }
+    }
+
+    private boolean readBB10UiEnabled(@NonNull Context context) {
+        try {
+            return Settings.Secure.getInt(
+                    context.getContentResolver(),
+                    SECURE_KEY_BB10_UI_ENABLED,
+                    0) != 0;
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to read bb10_ui_enabled", e);
+            return false;
+        }
+    }
+
+    private boolean writeBB10UiEnabled(@NonNull Context context, boolean enabled) {
+        try {
+            return Settings.Secure.putInt(
+                    context.getContentResolver(),
+                    SECURE_KEY_BB10_UI_ENABLED,
+                    enabled ? 1 : 0);
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to write bb10_ui_enabled=" + enabled, e);
+            return false;
+        }
+    }
+
+    private boolean isBB10LauncherInstalled(@NonNull Context context) {
+        try {
+            context.getPackageManager().getPackageInfo(BB10_LAUNCHER_PACKAGE, 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
+    private void launchBB10LauncherSettings() {
+        final Intent intent = new Intent();
+        intent.setComponent(new ComponentName(
+                BB10_LAUNCHER_PACKAGE,
+                BB10_LAUNCHER_SETTINGS_ACTIVITY));
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            Log.w(TAG, "Unable to launch BB10Launcher settings", e);
+        }
+    }
+}

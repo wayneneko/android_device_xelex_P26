@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 Zinwa P26 Contributors
+     SPDX-License-Identifier: Apache-2.0
+-->
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:key="bb10_ui_settings"
+    android:title="@string/bb10_ui_settings_title">
+
+    <com.android.settingslib.widget.MainSwitchPreference
+        android:key="bb10_ui_enabled"
+        android:title="@string/bb10_ui_switch_title"
+        android:persistent="false" />
+
+    <Preference
+        android:key="bb10_icon_pack"
+        android:title="@string/bb10_icon_pack_title"
+        android:persistent="false" />
+
+    <Preference
+        android:key="bb10_launcher_settings"
+        android:title="@string/bb10_launcher_settings_title"
+        android:summary="@string/bb10_launcher_settings_summary"
+        android:persistent="false" />
+
+    <com.android.settingslib.widget.FooterPreference
+        android:key="bb10_ui_footer"
+        android:title="@string/bb10_ui_footer_summary"
+        android:selectable="false"
+        android:persistent="false" />
+</PreferenceScreen>

@@ -17,4 +17,15 @@
     <string name="setupwizard_title" translatable="true">Keyboard navigation</string>
     <string name="setupwizard_summary" translatable="true">The keyboard can also respond to swipes. Choose how it behaves below. You can change this later in Settings.</string>
     <string name="setupwizard_next" translatable="true">Next</string>
+
+    <!-- BB10 UI Mode settings -->
+    <string name="bb10_ui_settings_title" translatable="true">BB10 UI mode</string>
+    <string name="bb10_ui_settings_summary" translatable="true">Switch between BlackBerry 10 UI and native LineageOS UI</string>
+    <string name="bb10_ui_switch_title" translatable="true">Use BB10 UI mode</string>
+    <string name="bb10_icon_pack_title" translatable="true">Icon pack</string>
+    <string name="bb10_icon_pack_default" translatable="true">System default</string>
+    <string name="bb10_icon_pack_empty_hint" translatable="true">Install third-party icon packs (ADW, Nova, or Lawnchair compatible) to customize app icons.</string>
+    <string name="bb10_launcher_settings_title" translatable="true">BB10 Launcher settings</string>
+    <string name="bb10_launcher_settings_summary" translatable="true">Configure Active Frames, BlackBerry Hub, Flow gestures, and app grid</string>
+    <string name="bb10_ui_footer_summary" translatable="true">BB10 UI mode switches the home screen (BB10 Launcher), status bar, Quick Settings panel, and bottom-edge Flow gestures to the classic BlackBerry 10 experience. Turn off to restore the native LineageOS status bar, Quick Settings, and Launcher3.</string>
 </resources>
