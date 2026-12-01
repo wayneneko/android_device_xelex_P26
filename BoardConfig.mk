@@ -17,6 +17,9 @@ TARGET_SCREEN_DENSITY := 416
 # HIDL
 DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/manifest.xml
 
+# Init
+$(call soong_config_set,libinit,vendor_init_lib,//device/xelex/P26:libinit_p26)
+
 # Kernel
 TARGET_KERNEL_CONFIG += q30_v1_factory.config
 
