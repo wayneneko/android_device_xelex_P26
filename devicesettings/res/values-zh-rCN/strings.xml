@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 Zinwa P26 Contributors
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Keyboard setting strings -->
+    <string name="keyboard_settings_title">触控键盘</string>
+
+    <string name="navigation_mode_title">导航模式</string>
+    <string name="navigation_mode_dpad_title">方向键模式</string>
+    <string name="navigation_mode_dpad_summary">移动光标、选择项目</string>
+    <string name="navigation_mode_touch_title">触控输入模式</string>
+    <string name="navigation_mode_touch_summary">页面滚动、滑动手势</string>
+
+    <!-- Setup wizard integration -->
+    <string name="setupwizard_title">键盘导航</string>
+    <string name="setupwizard_summary">键盘表面同样支持滑动手势。请在下方选择交互方式，之后也可随时在系统设置中更改。</string>
+    <string name="setupwizard_next">下一步</string>
+
+    <!-- BB10 UI Mode settings -->
+    <string name="bb10_ui_settings_title">BB10 UI 模式</string>
+    <string name="bb10_ui_settings_summary">在 BlackBerry 10 界面与原生 LineageOS 界面之间切换</string>
+    <string name="bb10_ui_switch_title">启用 BB10 UI 模式</string>
+    <string name="bb10_icon_pack_title">图标包</string>
+    <string name="bb10_icon_pack_default">系统默认</string>
+    <string name="bb10_icon_pack_empty_hint">安装兼容 ADW、Nova 或 Lawnchair 标准的第三方图标包后，即可在此切换应用图标。</string>
+    <string name="bb10_launcher_settings_title">BB10 桌面设置</string>
+    <string name="bb10_launcher_settings_summary">配置活动框架、BlackBerry Hub、Flow 手势与应用网格</string>
+    <string name="bb10_ui_footer_summary">开启后将同步切换主屏幕（BB10 桌面）、状态栏、下拉快捷设置面板与底边 Flow 手势为经典 BlackBerry 10 体验。关闭后将无损恢复原生 LineageOS 状态栏、快捷设置与 Launcher3 桌面。</string>
+</resources>
