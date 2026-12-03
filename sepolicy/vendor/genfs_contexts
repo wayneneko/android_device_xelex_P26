@@ -8,5 +8,11 @@ genfscon sysfs /devices/platform/soc/11eb0000.i2c/i2c-2/2-0020/leds/keyboard-bac
 genfscon proc /sub_spk_switch    u:object_r:proc_hodafone:s0
 genfscon proc /tp_enable         u:object_r:proc_hodafone:s0
 
+# Touchscreen
+genfscon sysfs /devices/platform/soc/11e00000.i2c/i2c-0/0-0067/input                  u:object_r:sysfs_touch_display:s0
+genfscon sysfs /devices/platform/soc/11e00000.i2c/i2c-0/0-0067/swipe_wakeup_enable    u:object_r:sysfs_touch_display:s0
+genfscon sysfs /devices/platform/soc/11e00000.i2c/i2c-0/0-0067/swipe_standby_active   u:object_r:sysfs_touch_display:s0
+
 # Wakeup
-genfscon sysfs /devices/platform/soc/11eb0000.i2c/i2c-2/2-0020/wakeup    u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/11e00000.i2c/i2c-0/0-0067/wakeup                 u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/11eb0000.i2c/i2c-2/2-0020/wakeup                 u:object_r:sysfs_wakeup:s0
