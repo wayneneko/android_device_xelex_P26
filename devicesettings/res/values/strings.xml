@@ -22,6 +22,15 @@
     <string name="bb10_ui_settings_title" translatable="true">BB10 UI mode</string>
     <string name="bb10_ui_settings_summary" translatable="true">Switch between BlackBerry 10 UI and native LineageOS UI</string>
     <string name="bb10_ui_switch_title" translatable="true">Use BB10 UI mode</string>
+    <string name="bb10_swipe_to_wake_title" translatable="true">Swipe up to wake</string>
+    <string name="bb10_swipe_to_wake_summary" translatable="true">Swipe up from the bottom edge while screen is off to peek or wake, with smart sensor zero-power sleep</string>
+    <string name="bb10_swipe_wake_power_mode_title" translatable="true">Swipe-to-wake standby mode</string>
+    <string name="bb10_swipe_wake_power_mode_300" translatable="true">Smart: 5 min idle deep sleep (Recommended)</string>
+    <string name="bb10_swipe_wake_power_mode_120" translatable="true">Ultra saver: 2 min idle deep sleep</string>
+    <string name="bb10_swipe_wake_power_mode_900" translatable="true">Balanced: 15 min idle deep sleep</string>
+    <string name="bb10_swipe_wake_power_mode_0" translatable="true">Pocket &amp; cover only (desk always ready)</string>
+    <string name="bb10_swipe_wake_power_mode_always" translatable="true">Always ready (no power gating)</string>
+    <string name="bb10_swipe_wake_power_mode_custom" translatable="true">Custom: %1$d s idle deep sleep</string>
     <string name="bb10_icon_pack_title" translatable="true">Icon pack</string>
     <string name="bb10_icon_pack_default" translatable="true">System default</string>
     <string name="bb10_icon_pack_empty_hint" translatable="true">Install third-party icon packs (ADW, Nova, or Lawnchair compatible) to customize app icons.</string>

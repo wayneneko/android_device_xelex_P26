@@ -13,6 +13,17 @@
         android:title="@string/bb10_ui_switch_title"
         android:persistent="false" />
 
+    <androidx.preference.SwitchPreferenceCompat
+        android:key="bb10_swipe_to_wake"
+        android:title="@string/bb10_swipe_to_wake_title"
+        android:summary="@string/bb10_swipe_to_wake_summary"
+        android:persistent="false" />
+
+    <Preference
+        android:key="bb10_swipe_wake_power_mode"
+        android:title="@string/bb10_swipe_wake_power_mode_title"
+        android:persistent="false" />
+
     <Preference
         android:key="bb10_icon_pack"
         android:title="@string/bb10_icon_pack_title"

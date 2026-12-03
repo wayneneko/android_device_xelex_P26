@@ -15,12 +15,17 @@ PRODUCT_PACKAGES += \
     BB10Launcher \
     DeviceSettings
 
+# Init
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/init/init.p26.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.p26.rc
+
 # Keylayout
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/idc/P26-keyboard.idc:$(TARGET_COPY_OUT_VENDOR)/usr/idc/P26-keyboard.idc \
     $(LOCAL_PATH)/configs/idc/qpnp_keypad.idc:$(TARGET_COPY_OUT_VENDOR)/usr/idc/qpnp_keypad.idc \
     $(LOCAL_PATH)/configs/idc/touch_kbd.idc:$(TARGET_COPY_OUT_VENDOR)/usr/idc/touch_kbd.idc \
-    $(LOCAL_PATH)/configs/keylayout/P26-keyboard.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/P26-keyboard.kl
+    $(LOCAL_PATH)/configs/keylayout/P26-keyboard.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/P26-keyboard.kl \
+    $(LOCAL_PATH)/configs/keylayout/touch_display.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/touch_display.kl
 
 # Overlays
 PRODUCT_PACKAGES += \

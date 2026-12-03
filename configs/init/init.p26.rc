@@ -1,0 +1,16 @@
+#
+# SPDX-FileCopyrightText: The LineageOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
+on boot
+    chown system system /sys/devices/platform/soc/11e00000.i2c/i2c-0/0-0067/swipe_wakeup_enable
+    chmod 0660 /sys/devices/platform/soc/11e00000.i2c/i2c-0/0-0067/swipe_wakeup_enable
+    chown system system /sys/devices/platform/soc/11e00000.i2c/i2c-0/0-0067/swipe_standby_active
+    chmod 0660 /sys/devices/platform/soc/11e00000.i2c/i2c-0/0-0067/swipe_standby_active
+
+on property:sys.boot_completed=1
+    chown system system /sys/devices/platform/soc/11e00000.i2c/i2c-0/0-0067/swipe_wakeup_enable
+    chmod 0660 /sys/devices/platform/soc/11e00000.i2c/i2c-0/0-0067/swipe_wakeup_enable
+    chown system system /sys/devices/platform/soc/11e00000.i2c/i2c-0/0-0067/swipe_standby_active
+    chmod 0660 /sys/devices/platform/soc/11e00000.i2c/i2c-0/0-0067/swipe_standby_active

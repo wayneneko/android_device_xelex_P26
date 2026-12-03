@@ -1,0 +1,9 @@
+#
+# SPDX-FileCopyrightText: The LineageOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+# Key layout for Zinwa P26 display touchscreen ("touch_display")
+#
+
+# Screen-off bottom-edge swipe-to-wake gesture (KEY_BB10_SWIPE_WAKE = 297)
+key 297   SYSTEM_NAVIGATION_UP   WAKE

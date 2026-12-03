@@ -22,6 +22,15 @@
     <string name="bb10_ui_settings_title">BB10 UI 模式</string>
     <string name="bb10_ui_settings_summary">在 BlackBerry 10 界面与原生 LineageOS 界面之间切换</string>
     <string name="bb10_ui_switch_title">启用 BB10 UI 模式</string>
+    <string name="bb10_swipe_to_wake_title">熄屏底部上滑唤醒</string>
+    <string name="bb10_swipe_to_wake_summary">熄屏时从屏幕下沿上滑掀帘偷看或唤醒，支持传感器智能深度断电省电</string>
+    <string name="bb10_swipe_wake_power_mode_title">熄屏上滑省电策略</string>
+    <string name="bb10_swipe_wake_power_mode_300">静止 5 分钟深度断电（推荐）</string>
+    <string name="bb10_swipe_wake_power_mode_120">静止 2 分钟深度断电（极致省电）</string>
+    <string name="bb10_swipe_wake_power_mode_900">静止 15 分钟深度断电</string>
+    <string name="bb10_swipe_wake_power_mode_0">仅口袋与遮挡断电（平放常驻）</string>
+    <string name="bb10_swipe_wake_power_mode_always">始终就绪（不省电）</string>
+    <string name="bb10_swipe_wake_power_mode_custom">自定义：静止 %1$d 秒深度断电</string>
     <string name="bb10_icon_pack_title">图标包</string>
     <string name="bb10_icon_pack_default">系统默认</string>
     <string name="bb10_icon_pack_empty_hint">安装兼容 ADW、Nova 或 Lawnchair 标准的第三方图标包后，即可在此切换应用图标。</string>
