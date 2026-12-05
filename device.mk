@@ -10,10 +10,11 @@ $(call inherit-product, device/xelex/mt6789-common/common.mk)
 PRODUCT_AAPT_CONFIG := normal
 PRODUCT_AAPT_PREF_CONFIG := xxhdpi
 
-# Device settings & BB10 Launcher
+# Device settings, BB10 Launcher & P26 NFC Wallet
 PRODUCT_PACKAGES += \
     BB10Launcher \
-    DeviceSettings
+    DeviceSettings \
+    P26NfcWallet
 
 # Init
 PRODUCT_COPY_FILES += \
