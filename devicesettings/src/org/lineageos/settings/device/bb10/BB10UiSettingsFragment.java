@@ -69,12 +69,12 @@ public class BB10UiSettingsFragment extends SettingsBasePreferenceFragment {
             "bb10_swipe_wake_power_mode";
     public static final String SECURE_KEY_BB10_ICON_PACK = "bb10_icon_pack";
 
-    private static final int DEFAULT_SWIPE_WAKE_POWER_MODE_SEC = 300;
+    private static final int DEFAULT_SWIPE_WAKE_POWER_MODE_SEC = 0;
     private static final int[] SWIPE_WAKE_POWER_MODE_VALUES = new int[] {
-            300,
-            120,
-            900,
             0,
+            300,
+            900,
+            120,
             -1,
     };
 
@@ -393,10 +393,10 @@ public class BB10UiSettingsFragment extends SettingsBasePreferenceFragment {
         dismissPowerModeDialog();
 
         final CharSequence[] labels = new CharSequence[] {
-                context.getString(R.string.bb10_swipe_wake_power_mode_300),
-                context.getString(R.string.bb10_swipe_wake_power_mode_120),
-                context.getString(R.string.bb10_swipe_wake_power_mode_900),
                 context.getString(R.string.bb10_swipe_wake_power_mode_0),
+                context.getString(R.string.bb10_swipe_wake_power_mode_300),
+                context.getString(R.string.bb10_swipe_wake_power_mode_900),
+                context.getString(R.string.bb10_swipe_wake_power_mode_120),
                 context.getString(R.string.bb10_swipe_wake_power_mode_always),
         };
 
