@@ -16,6 +16,9 @@ PRODUCT_PACKAGES += \
     DeviceSettings \
     P26NfcWallet
 
+# Universal square screen & Mini Program compatibility suite
+$(call inherit-product, packages/apps/SquareScreenCompat/square_compat.mk)
+
 # Init
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/init/init.p26.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.p26.rc
