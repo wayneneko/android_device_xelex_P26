@@ -1,70 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+
+     Power profile for Zinwa P26 (MediaTek Helio G99 / MT6789, 6x Cortex-A55 + 2x Cortex-A76,
+     1440x1440 60Hz JDI In-Cell LTPS LCD, CONSYS_6789 Wi-Fi/BT/GNSS, 4000 mAh / 3.88V nominal).
+-->
 <device name="Android">
-    <item name="ambient.on">0.1</item>
-    <item name="screen.on">0.1</item>
-    <item name="screen.full">0.1</item>
-    <item name="bluetooth.active">0.1</item>
-    <item name="bluetooth.on">0.1</item>
-    <item name="wifi.on">0.1</item>
-    <item name="wifi.active">0.1</item>
-    <item name="wifi.scan">0.1</item>
-    <item name="audio">0.1</item>
-    <item name="video">0.1</item>
-    <item name="camera.flashlight">0.1</item>
-    <item name="camera.avg">0.1</item>
-    <item name="gps.on">0.1</item>
-    <item name="radio.active">0.1</item>
-    <item name="radio.scanning">0.1</item>
-    <array name="radio.on">
-        <value>0.2</value>
-        <value>0.1</value>
-    </array>
-    <array name="cpu.clusters.cores">
-        <value>4</value>
-        <value>4</value>
-    </array>
-    <array name="cpu.speeds.cluster0">
-        <value>400000</value>
-    </array>
-    <array name="cpu.active.cluster0">
-        <value>0.1</value>
-    </array>
-    <item name="cpu.idle">1.11</item>
-    <item name="cpu.suspend">5</item>
-    <item name="cpu.active">2.55</item>
-    <item name="cpu.cluster_power.cluster0">2.11</item>
-    <item name="cpu.cluster_power.cluster1">2.22</item>
-    <array name="cpu.core_speeds.cluster0">
-        <value>300000</value>
-        <value>1000000</value>
-        <value>2000000</value>
-    </array>
-    <array name="cpu.core_speeds.cluster1">
-        <value>300000</value>
-        <value>1000000</value>
-        <value>2500000</value>
-        <value>3000000</value>
-    </array>
-    <array name="cpu.core_power.cluster0">
-        <value>10</value>
-        <value>20</value>
-        <value>30</value>
-    </array>
-    <array name="cpu.core_power.cluster1">
-        <value>25</value>
-        <value>35</value>
-        <value>50</value>
-        <value>60</value>
-    </array>
-    <array name="memory.bandwidths">
-        <value>22.7</value>
-    </array>
-    <item name="battery.capacity">4000</item>
-    <item name="wifi.controller.idle">0</item>
-    <item name="wifi.controller.rx">0</item>
-    <item name="wifi.controller.tx">0</item>
+    <!-- Display: 1440x1440 60Hz JDI S3320T In-Cell LTPS LCD -->
+    <item name="ambient.on.display0">28.0</item>
+    <item name="screen.on.display0">52.0</item>
+    <item name="screen.full.display0">210.0</item>
+    <item name="ambient.on">28.0</item>
+    <item name="screen.on">52.0</item>
+    <item name="screen.full">210.0</item>
+
+    <!-- Bluetooth: CONSYS_6789 BT 5.2 -->
+    <item name="bluetooth.controller.idle">0.9</item>
+    <item name="bluetooth.controller.rx">14.0</item>
+    <item name="bluetooth.controller.tx">22.0</item>
+    <item name="bluetooth.controller.voltage">3300</item>
+    <item name="bluetooth.on">0.9</item>
+    <item name="bluetooth.active">18.0</item>
+
+    <!-- Wi-Fi: CONSYS_6789 802.11ac -->
+    <item name="wifi.on">1.2</item>
+    <item name="wifi.active">115.0</item>
+    <item name="wifi.scan">85.0</item>
+    <item name="wifi.controller.idle">1.5</item>
+    <item name="wifi.controller.rx">72.0</item>
+    <item name="wifi.controller.tx">145.0</item>
     <array name="wifi.controller.tx_levels" />
-    <item name="wifi.controller.voltage">0</item>
+    <item name="wifi.controller.voltage">3300</item>
     <array name="wifi.batchedscan">
         <value>.0002</value>
         <value>.002</value>
@@ -72,20 +39,214 @@
         <value>.2</value>
         <value>2</value>
     </array>
-    <item name="modem.controller.sleep">0</item>
-    <item name="modem.controller.idle">0</item>
-    <item name="modem.controller.rx">0</item>
-    <array name="modem.controller.tx">
-        <value>0</value>
-        <value>0</value>
-        <value>0</value>
-        <value>0</value>
-        <value>0</value>
-    </array>
-    <item name="modem.controller.voltage">0</item>
+
+    <!-- Media & Camera -->
+    <item name="audio">24.0</item>
+    <item name="video">42.0</item>
+    <item name="camera.flashlight">140.0</item>
+    <item name="camera.avg">185.0</item>
+
+    <!-- GNSS -->
+    <item name="gps.on">38.0</item>
     <array name="gps.signalqualitybased">
-        <value>0</value>
-        <value>0</value>
+        <value>45.0</value>
+        <value>18.0</value>
     </array>
-    <item name="gps.voltage">0</item>
+    <item name="gps.voltage">3880</item>
+
+    <!-- Cellular Modem: MT6789 4G LTE -->
+    <item name="radio.active">135.0</item>
+    <item name="radio.scanning">55.0</item>
+    <array name="radio.on">
+        <value>2.5</value>
+        <value>1.5</value>
+    </array>
+    <modem>
+        <sleep>1.5</sleep>
+        <idle>5.5</idle>
+        <active rat="DEFAULT">
+            <receive>85.0</receive>
+            <transmit level="0">110.0</transmit>
+            <transmit level="1">145.0</transmit>
+            <transmit level="2">195.0</transmit>
+            <transmit level="3">260.0</transmit>
+            <transmit level="4">340.0</transmit>
+        </active>
+        <active rat="LTE">
+            <receive>85.0</receive>
+            <transmit level="0">110.0</transmit>
+            <transmit level="1">145.0</transmit>
+            <transmit level="2">195.0</transmit>
+            <transmit level="3">260.0</transmit>
+            <transmit level="4">340.0</transmit>
+        </active>
+    </modem>
+    <item name="modem.controller.sleep">1.5</item>
+    <item name="modem.controller.idle">5.5</item>
+    <item name="modem.controller.rx">85.0</item>
+    <array name="modem.controller.tx">
+        <value>110.0</value>
+        <value>145.0</value>
+        <value>195.0</value>
+        <value>260.0</value>
+        <value>340.0</value>
+    </array>
+    <item name="modem.controller.voltage">3880</item>
+
+    <!-- CPU global & per-policy scaling model: MT6789 (TSMC N6)
+         policy0: cpu0..5 (6x Cortex-A55, 500..2000 MHz, 24 OPPs ascending)
+         policy6: cpu6..7 (2x Cortex-A76, 725..2200 MHz, 16 OPPs ascending) -->
+    <item name="cpu.suspend">4.5</item>
+    <item name="cpu.idle">3.2</item>
+    <item name="cpu.active">8.5</item>
+
+    <item name="cpu.scaling_policy_power.policy0">3.5</item>
+    <array name="cpu.scaling_step_power.policy0">
+        <value>9.8</value>
+        <value>11.4</value>
+        <value>12.1</value>
+        <value>12.9</value>
+        <value>13.8</value>
+        <value>14.7</value>
+        <value>15.7</value>
+        <value>16.8</value>
+        <value>17.9</value>
+        <value>19.1</value>
+        <value>20.4</value>
+        <value>21.8</value>
+        <value>23.3</value>
+        <value>24.9</value>
+        <value>26.6</value>
+        <value>28.4</value>
+        <value>30.3</value>
+        <value>32.3</value>
+        <value>34.5</value>
+        <value>37.8</value>
+        <value>41.4</value>
+        <value>45.3</value>
+        <value>49.5</value>
+        <value>54.0</value>
+    </array>
+
+    <item name="cpu.scaling_policy_power.policy6">6.5</item>
+    <array name="cpu.scaling_step_power.policy6">
+        <value>45.7</value>
+        <value>53.4</value>
+        <value>57.1</value>
+        <value>64.1</value>
+        <value>69.5</value>
+        <value>76.1</value>
+        <value>90.8</value>
+        <value>105.8</value>
+        <value>119.4</value>
+        <value>133.9</value>
+        <value>142.9</value>
+        <value>152.2</value>
+        <value>168.7</value>
+        <value>182.5</value>
+        <value>197.2</value>
+        <value>216.4</value>
+    </array>
+
+    <!-- Legacy cluster definitions kept consistent for deprecated PowerProfile callers -->
+    <array name="cpu.clusters.cores">
+        <value>6</value>
+        <value>2</value>
+    </array>
+    <item name="cpu.cluster_power.cluster0">3.5</item>
+    <item name="cpu.cluster_power.cluster1">6.5</item>
+    <array name="cpu.core_speeds.cluster0">
+        <value>500000</value>
+        <value>650000</value>
+        <value>700000</value>
+        <value>750000</value>
+        <value>800000</value>
+        <value>850000</value>
+        <value>900000</value>
+        <value>950000</value>
+        <value>1000000</value>
+        <value>1050000</value>
+        <value>1100000</value>
+        <value>1150000</value>
+        <value>1200000</value>
+        <value>1250000</value>
+        <value>1300000</value>
+        <value>1350000</value>
+        <value>1400000</value>
+        <value>1450000</value>
+        <value>1500000</value>
+        <value>1600000</value>
+        <value>1700000</value>
+        <value>1800000</value>
+        <value>1900000</value>
+        <value>2000000</value>
+    </array>
+    <array name="cpu.core_speeds.cluster1">
+        <value>725000</value>
+        <value>800000</value>
+        <value>900000</value>
+        <value>1000000</value>
+        <value>1100000</value>
+        <value>1200000</value>
+        <value>1300000</value>
+        <value>1400000</value>
+        <value>1500000</value>
+        <value>1600000</value>
+        <value>1700000</value>
+        <value>1800000</value>
+        <value>1900000</value>
+        <value>2000000</value>
+        <value>2100000</value>
+        <value>2200000</value>
+    </array>
+    <array name="cpu.core_power.cluster0">
+        <value>9.8</value>
+        <value>11.4</value>
+        <value>12.1</value>
+        <value>12.9</value>
+        <value>13.8</value>
+        <value>14.7</value>
+        <value>15.7</value>
+        <value>16.8</value>
+        <value>17.9</value>
+        <value>19.1</value>
+        <value>20.4</value>
+        <value>21.8</value>
+        <value>23.3</value>
+        <value>24.9</value>
+        <value>26.6</value>
+        <value>28.4</value>
+        <value>30.3</value>
+        <value>32.3</value>
+        <value>34.5</value>
+        <value>37.8</value>
+        <value>41.4</value>
+        <value>45.3</value>
+        <value>49.5</value>
+        <value>54.0</value>
+    </array>
+    <array name="cpu.core_power.cluster1">
+        <value>45.7</value>
+        <value>53.4</value>
+        <value>57.1</value>
+        <value>64.1</value>
+        <value>69.5</value>
+        <value>76.1</value>
+        <value>90.8</value>
+        <value>105.8</value>
+        <value>119.4</value>
+        <value>133.9</value>
+        <value>142.9</value>
+        <value>152.2</value>
+        <value>168.7</value>
+        <value>182.5</value>
+        <value>197.2</value>
+        <value>216.4</value>
+    </array>
+
+    <!-- Memory & Battery Capacity -->
+    <array name="memory.bandwidths">
+        <value>22.7</value>
+    </array>
+    <item name="battery.capacity">4000</item>
 </device>
