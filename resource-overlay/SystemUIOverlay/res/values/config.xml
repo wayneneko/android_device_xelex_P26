@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Whether to dim a split-screen task when the other is the IME target.
+         Disabled on P26 so typing on the physical keyboard in one split pane keeps
+         100% brightness on the adjacent video/reference pane. -->
+    <bool name="config_dimNonImeAttachedSide">false</bool>
+</resources>
