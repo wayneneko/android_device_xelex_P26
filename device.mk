@@ -3,6 +3,15 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
+# Audio parameter & dual Class-K PA firmware overrides for BlackBerry Q30 stereo speakers
+# (must precede common.mk / vendor.mk so first-match-wins PRODUCT_COPY_FILES takes effect)
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/audio/audio_param/AudioParamOptions_vext.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_param/AudioParamOptions_vext.xml \
+    $(LOCAL_PATH)/configs/audio/audio_param/PlaybackACF_AudioParam.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_param/PlaybackACF_AudioParam.xml \
+    $(LOCAL_PATH)/configs/audio/audio_param/PlaybackDRC_AudioParam.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_param/PlaybackDRC_AudioParam.xml \
+    $(LOCAL_PATH)/configs/audio/audio_param/PlaybackVolAna_AudioParam.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_param/PlaybackVolAna_AudioParam.xml \
+    $(LOCAL_PATH)/configs/audio/firmware/ocs72xxx_p26_cf.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/ocs72xxx_p26_cf.bin
+
 # Inherit from xelex mt6789-common
 $(call inherit-product, device/xelex/mt6789-common/common.mk)
 
