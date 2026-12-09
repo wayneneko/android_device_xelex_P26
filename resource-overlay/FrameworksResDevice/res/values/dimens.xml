@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- The default minimal size of a resizable task, in both dimensions.
+         Lowered from 220dp to 152dp (~395px at 416dpi) on P26 1440x1440 square display
+         to unlock 32:68 asymmetric split and 16:9 top-video / bottom-chat split targets. -->
+    <dimen name="default_minimal_size_resizable_task">152dp</dimen>
+</resources>
