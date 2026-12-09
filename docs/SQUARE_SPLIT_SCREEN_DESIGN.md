@@ -1,6 +1,6 @@
 # Zinwa P26 (1440×1440 @ 416dpi) 方屏分屏增强架构设计规范
 
-> **状态**：架构定稿（已完成零上下文源码级对抗性审计收敛，Phase 1–3 可直接按阶段实施）
+> **状态**：架构定稿 + 真机验证收敛（已按 P26 真机实测切换至 **方案 B：原生 `416dpi` 零重建分屏 + 对称黄金比例档位**，并闭环 4 项分割条比例持久化与防回弹加固）
 > **适用设备**：Zinwa P26（`1440×1440` 1:1 方屏，`416dpi` / `density = 2.6`，逻辑尺寸 `553.8dp × 553.8dp`，内置 30 键电容触控实体全键盘）
 > **涉及仓库**（均位于 `p26-lab` 个人分支，**零上游仓库污染**）：
 > - `device/xelex/P26`（RRO Overlays：`FrameworksResDevice`、`SystemUIOverlayTarget`）
@@ -31,9 +31,9 @@
 
 | 维度 | 选定方案 |
 | :--- | :--- |
-| **新发起分屏的默认策略** | **记忆当前用户上次使用的分屏方向与紧凑视口状态**；首次默认 **「左右分屏 + `360dp` 双机紧凑视口」**；切换至 **上下分屏** 时自动恢复 `100%` 原生字号（`416dpi`），切回左右分屏时恢复记忆的紧凑视口开关状态。 |
-| **分屏操控交互载体** | **升级分割条触控快捷胶囊菜单（Divider Capsule Menu）**；暂不绑定全局物理键盘快捷键，确保与 `LatinIME` 的 30 键 `Alt` 符号输入零冲突。 |
-| **BB10Launcher 发起与手势** | **双路径发起 + 完整分屏对管理**：① 卡片菜单点击「分屏显示」（可点选另一张运行卡片，或左滑到应用网格/文件夹/键盘搜索点选任意 App 组合分屏）；② 长按拖拽一张卡片叠放到另一张卡片上直接拼合分屏；③ 修复分屏态底部上滑回 Active Frames 的双窗口比例缩放过渡，并支持点击恢复完整分屏对与一键解除分屏。 |
+| **新发起分屏的默认策略（方案 B）** | **记忆当前用户上次使用的分屏方向（`Settings.Secure.SQUARE_SPLIT_ORIENTATION`），全程保持原生 `416dpi` 零 `CONFIG_DENSITY` 重建**；首次默认 **「左右分屏（`50:50`）」**，通过胶囊菜单对称一键切换 **`68:32`（左主屏 `372dp >= 360dp`）** 与 **`32:68`（右主屏 `372dp >= 360dp`）**，消除微信（`MMResources` 进程级 `DisplayMetrics` 缓存）等国内应用在局部 Task DPI 覆盖下白屏重建却不缩放的缺陷。 |
+| **分屏操控交互载体** | **放大版平行轴向分割条触控快捷胶囊菜单（`56dp` 胶囊厚度、`48dp` 大触控按钮 + `12dp` 防拖拽误判光环）**；暂不绑定全局物理键盘快捷键，确保与 `LatinIME` 的 30 键 `Alt` 符号输入零冲突。 |
+| **BB10Launcher 发起与手势** | **双路径发起 + 完整分屏对管理 + 比例感知徽章**：① 卡片菜单点击「分屏显示」（可点选另一张运行卡片，或左滑到应用网格/文件夹/键盘搜索点选任意 App 组合分屏）；② 长按拖拽一张卡片叠放到另一张卡片上直接拼合分屏；③ 修复分屏态底部上滑回 Active Frames 的双窗口比例缩放过渡、按实时比例渲染双窗徽章（`SplitPairBadgeView`），并支持点击 100% 原比例（含自由悬停 `SNAP_TO_NONE`）恢复完整分屏对与一键解除分屏。 |
 | **零副作用基线不变量** | 所有框架与 WM Shell 增强逻辑统一受控于 RRO 布尔开关 `config_squareSplitEnhancementsEnabled`（`frameworks/base` 默认 `false`，仅在 `device/xelex/P26` overlay 中开启），关闭时 100% 等价于原生 AOSP 行为。 |
 
 ---
@@ -69,11 +69,16 @@
     3. `SNAP_TO_2_50_50`（`50 : 50` 上下对半）
     4. `SNAP_TO_2_66_33`（**精确 `16:9` 满宽零黑边观影档**：`divPos = realStatusBarInsetTop + Math.round(displayWidth * 9f / 16f)`，上半屏视频画面精确 `1440×810`，下半屏保留 `~530px × 1440px` 宽敞聊天区且因本身就是 `secondLastSplitTarget`，`FlexHybridParallaxSpec` 保证 **0% 暗化**、Recents 持久化 100% 原生恢复！）
     5. `SNAP_TO_2_90_10`（底部 `10%` 抽屉）
-- **屏内自由无级悬停 + 紧凑磁吸井（`[secondSplitTarget, secondLastSplitTarget]`）**：
+- **屏内自由无级悬停 + 紧凑磁吸井 + 防抬手微速度回弹（`[secondSplitTarget, secondLastSplitTarget]`）**：
+  - 在 `SplitScreenUtils.allowOffscreenRatios(Resources)` 中对 `config_squareSplitEnhancementsEnabled` 豁免 `!isLargeScreen(res)` 限制，防止用户在系统显示设置中调小「显示大小」（`smallestScreenWidthDp >= 600dp`）时 5 档锚点坍缩为 3 档并丢失自由悬停区间。
   - 在 `MagneticDividerUtils.kt` 中，当方屏增强开启时，将屏内锚点磁吸依附半径从 `56.dp`（`145px`）收窄为 **`20.dp`（`~52px`）**，释放锚点之间的线性 1:1 自由拖拽区间，消除弹簧把手指强拉离目标位的问题。
-  - 在 `DividerSnapAlgorithm.snap(position, hardDismiss)` 中（被 `calculateSnapTarget` 与 `calculateNearestSnapPosition` 共同调用，确保 `mSplitState.get() == calculateCurrentSnapPosition()` 恒成立，绝不触发 `SplitLayout:490` / `StageCoordinator:2573` 的 `Log.wtf`）：
+  - 在 `DividerSnapAlgorithm.calculateSnapTarget(position, velocity, hardToDismiss)` 中，当分割条位于屏内自由悬停区 `(mSecondSplitTarget.position, mSecondLastSplitTarget.position)` 时，将触发跨档弹射的最小速度阈值从 AOSP 默认 `400 dp/s` 提升至 **`1400 dp/s`**（`SQUARE_ONSCREEN_FLING_VELOCITY_DP_PER_SECOND`），彻底消除正常手指松开时的微速度（`400~900 dp/s`）把自由悬停误弹回 `50:50`（`707px`）的问题，同时保留快速大幅甩动跨档能力。
+  - 在 `DividerSnapAlgorithm.snap(position, hardDismiss)` 中（被 `calculateSnapTarget` 与 `calculateNearestSnapPosition` 共同调用，确保 `mSplitState.get() == calculateCurrentSnapPosition()` 恒成立，绝不触发 `SplitLayout:514` / `StageCoordinator:2700` 的 `Log.wtf`）：
     - 当 `secondSplitTarget.position < position < secondLastSplitTarget.position` 且与任一锚点距离 `> 20dp` 时，返回 `SnapTarget(position, SNAP_TO_NONE)` 原地自由悬停；否则吸附至最近锚点。
-  - 在 `SplitScreenFullscreenRequestHandler.kt:79` 中，当方屏增强开启时允许 `snapPosition == SNAP_TO_NONE` 响应应用内全屏请求（不再拒绝自由悬停态下视频播放器的全屏按钮）。
+  - **全链路比例持久化与自由悬停恢复（`SplitLayout` & `StageCoordinator`）**：
+    - 在 `SplitLayout.snapToTarget` 与 `flingDividerToCenter` 中严格先执行 `mSplitState.set(...)` 再调用 `setDividerPosition(..., true)`，并在 `StageCoordinator.onLayoutSizeChanged` 与 `switchSplitPosition` 中同步调用 `updateRecentTasksSplitPair()`，确保每次拖拽调比、胶囊快切或主副换位立即刷新 `RecentTasksController` 中的 `SplitBounds`。
+    - 在 `SplitLayout` 中持久化最近一次有效非关闭分割比例 `mLastCustomDividerFraction`（`0f..1f`，跨越 `release()` / `resetDividerPosition()` 保留）；当从桌面 Active Frames / Recents 或视频全屏恢复 `snapPosition == SNAP_TO_NONE` 分屏对时，`SplitLayout.setDivideRatio(SNAP_TO_NONE)` 精确按 `Math.round(mLastCustomDividerFraction * totalSpan)`（安全钳制于 `[firstSplitTarget, lastSplitTarget]`）恢复原悬停像素位并同步 `mSplitState`。
+  - 在 `SplitScreenFullscreenRequestHandler.kt` 中，当方屏增强开启时允许 `snapPosition == SNAP_TO_NONE` 进出应用内全屏并按原悬停比例恢复。
   - 严禁调用 `mSplitState.getCurrentLayout()` / `SplitSpec.getSpec()`（规避上游 `SplitSpec.java:159` 未启用的死代码坐标缺陷）。
 
 #### 3.1.3 物理键盘薄候选词栏零位移与分割条可交互性（`SplitLayout.ImePositionProcessor`）
@@ -89,33 +94,21 @@
 
 ---
 
-### Phase 2：原地【左右 ⇄ 上下】热切换、左右【`360dp` 双机紧凑视口】与分割条快捷胶囊菜单
+### Phase 2：原地【左右 ⇄ 上下】零重建热切换、对称黄金比例快切与放大版分割条快捷胶囊菜单（方案 B）
 
-#### 3.2.1 多用户隔离的状态持久化（`Settings.Secure` + `ShellController.UserChangeListener`）
-- 在 `android.provider.Settings.Secure` 新增两个隐藏键（`@hide`，**不加 `@Readable`**）：
+#### 3.2.1 多用户隔离的方向状态持久化（`Settings.Secure` + `ShellController.UserChangeListener`）
+- 在 `android.provider.Settings.Secure` 定义隐藏键（`@hide`，**不加 `@Readable`**）：
   - `SQUARE_SPLIT_ORIENTATION = "square_split_orientation"`：`0` = 左右分屏（默认），`1` = 上下分屏。
-  - `SQUARE_SPLIT_COMPACT_VIEWPORT = "square_split_compact_viewport"`：`1` = 开启（默认），`0` = 关闭。
+  - `SQUARE_SPLIT_COMPACT_VIEWPORT = "square_split_compact_viewport"`（保留键值与 `SplitLayout` API 签名兼容，方案 B 下运行时 `isCompactViewportEnabled()` 恒为 `false`）。
 - **跨模块可见性与多用户切换同步**：
   - `WindowManager-Shell` 不依赖 `SystemUI-core` 的 `UserTracker`，统一使用 WM Shell 原生 `ShellController.addUserChangeListener(UserChangeListener)` 获取 `onUserChanged(int newUserId, Context userContext)`。
-  - 内存缓存当前 `mCurrentUserId` 的两个偏好值，写入走 `@ShellBackgroundThread` 的 `Settings.Secure.putIntForUser(...)`（忽略自身写入触发的 `ContentObserver` 回环）；当 `User 0 -> User 10` 切换或新进入分屏时，立即按当前 `mCurrentUserId` 的偏好同步 `mIsLeftRightSplit` 与 `StageRootTask` 的 `densityDpi`。
+  - 内存缓存当前 `mCurrentUserId` 的方向偏好，写入走 `@ShellBackgroundThread` 的 `Settings.Secure.putIntForUser(...)`（忽略自身写入触发的 `ContentObserver` 回环）；当 `User 0 -> User 10` 切换或新进入分屏时，立即按当前 `mCurrentUserId` 的偏好同步 `mIsLeftRightSplit`。
 
-#### 3.2.2 左右分屏【`360dp` 双机紧凑视口】（精确攻克 `TaskFragment` `509dp` 高度钳制与 `sw271dp` 陷阱）
-- **目标密度计算**：
-  - 在 `1440×1440 @ 416dpi`、分割条 `10dp`（`26px`）下，对半单侧宽 `halfSpanPx = 707px`，按 `targetSwDp = 360dp` 计算并向下对齐 4 的倍数得 **`compactDpi = 312`**（`density = 1.95`）。
-  - `effectiveStageDpi = (mSquareSplitEnhancementsEnabled && mIsLeftRightSplit && mCompactViewportEnabled) ? mCompactDpi : Configuration.DENSITY_DPI_UNDEFINED`。拖拽分割条全程 `effectiveStageDpi` 恒定不变，**零 `CONFIG_DENSITY` 拖拽抖动**。
-- **关键源码契约（修复 `SplitLayout.setTaskBounds` 与 `TaskFragment.computeConfigResourceOverrides` 三重覆盖陷阱）**：
-  1. 原生 `SplitLayout.setTaskBounds()` 会按宿主 `416dpi` 强行写入 `wct.setSmallestScreenWidthDp(task.token, 271)` 并写入旧 `task.configuration.screenWidthDp/HeightDp`；而若传入 `SCREEN_HEIGHT_DP_UNDEFINED`，WM Core `TaskFragment.java:2451` 又会将子 Stage 的 `screenHeightDp` 按 `Math.min(679, parentConfig.screenHeightDp[509])` **错误钳制到 `509dp`**！
-  2. 因此在 `SplitLayout.setTaskBounds()` 中，当 `effectiveStageDpi > 0`（如 `312dpi`）时：
-     - 使用 `stageDensity = effectiveStageDpi / 160f`（`1.95f`）显式计算并写入：
-       - `wct.setDensityDpi(task.token, effectiveStageDpi)`
-       - `wct.setSmallestScreenWidthDp(task.token, smallestWidthDpAtStageDensity)`（`50:50` 时为 **`362dp >= 360dp`**，确保所有应用命中 `values-sw360dp` 标准手机布局资源！）
-       - `wct.setScreenSizeDp(task.token, screenWidthDpAtStageDensity, screenHeightDpAtStageDensity)`（扣除稳定系统栏 `decorInsets` 后显式写入 **`~362 × 680 dp`**，绕开 `TaskFragment:2451` 的 `parentConfig 509dp` 钳制！）
-     - 当 `effectiveStageDpi == DENSITY_DPI_UNDEFINED` 时：
-       - 写入 `wct.setDensityDpi(task.token, DENSITY_DPI_UNDEFINED)`，并恢复原生 `setSmallestScreenWidthDp` 与 `SCREEN_WIDTH/HEIGHT_DP_UNDEFINED`。
-  3. 当原地点击胶囊菜单切换「`360dp` 双机视口」时，主动清空 `mContentBounds`（`getTopLeftContentBounds().setEmpty()` / `getBottomRightContentBounds().setEmpty()`），强制 `applyTaskChanges()` 生成完整 `WCT` 并通过 **`mSplitTransitions.startResizeTransition(...)`** 带 `SplitDecorManager` 遮罩平滑过渡。
-- **全退出路径一次重建对称清理（杜绝 `738dp` 平板态二次重建）**：
-  - 在 **`StageTaskListener.resetBounds(WindowContainerTransaction wct)`** 内直接加入 `wct.setDensityDpi(mRootTaskInfo.token, DENSITY_DPI_UNDEFINED)`，并在 `StageCoordinator.prepareExitSplitScreen()` / `applyExitSplitScreen()` 对双 Stage 同步清理：确保退出分屏时子应用在单个事务内直接从 `362dp@312dpi` 回到 `554dp@416dpi`（绝不在 `fadeOutDecor` 期间短暂膨胀为 `1440px@312dpi = 738dp` 平板布局导致二次重建！）。
-  - SystemUI 异常崩溃重启时，`TaskOrganizerController` 自动销毁 `StageRootTask` 并将子应用挂回 `DefaultTaskDisplayArea`，因业务应用自身 `Task` 从未被写入 `densityDpi`，具备 100% 崩溃自愈安全性。
+#### 3.2.2 方案 B：原生 `416dpi` 零重建分屏 + 对称 `68:32` / `32:68` 完整手机视口（真机实测演进决策）
+- **为什么从运行时 `312dpi` Stage 覆盖收敛至方案 B**：
+  1. **国内超级应用进程级 `DisplayMetrics` 缓存免疫**：P26 真机实测发现，微信（`com.tencent.mm` 的 `MMResources`）在进程启动时缓存Application/Display 级 `416dpi` `DisplayMetrics` 并强行覆盖 Activity `Resources`；对 `StageRootTask` 单独注入 `wct.setDensityDpi(token, 312)` 会触发微信 Activity 耗时 `~583ms` 销毁重建（白屏遮罩闪烁），但重建后文字与控件依旧按 `416dpi` 渲染，零视觉收益。
+  2. **原生 `416dpi` 下 `68:32` / `32:68` 天然满足 `sw >= 360dp`**：在 `1440×1440 @ 416dpi`（分割条 `26px`）下，`68:32`（`967px : 447px`）与 `32:68`（`447px : 967px`）让主阅读侧在原生 `416dpi` 下即拥有 **`371.9dp >= 360dp`** 的完整标准直板手机宽度，副侧 `447px`（`172dp`）可同时保持信息流/参考窗常驻。
+  3. **全生命周期零 `CONFIG_DENSITY` 重建**：`SplitLayout.getEffectiveStageDpi()` 恒返回 `Configuration.DENSITY_DPI_UNDEFINED`，无论是发起分屏、拖拽调比、`68:32 ⇄ 32:68` 快切、原地 `左右 ⇄ 上下` 翻转还是退出分屏，均无任何 `CONFIG_DENSITY` Activity 重启，切换丝滑顺畅；同时保留 `StageTaskListener.resetBounds` 与退出路径上的防御性 `DENSITY_DPI_UNDEFINED` 清理，确保任何历史状态 100% 干净自愈。
 
 #### 3.2.3 原地【左右 ⇄ 上下】运行时轴向热切换（`SplitLayout` & `StageCoordinator`）
 在 `StageCoordinator.toggleSplitOrientation()` 中按严格事务顺序执行：
@@ -130,14 +123,22 @@
    - 组装包含双 Stage 新 `Bounds`、`DensityDpi`、`SmallestScreenWidthDp`、`ScreenSizeDp` 的 `WindowContainerTransaction`，通过 **`mSplitTransitions.startResizeTransition(...)`**（启用 `SplitDecorManager` 过渡遮罩消除 `312dpi ⇄ 416dpi` Activity 重建白闪）原子执行；
    - 同步调用 **`updateRecentTasksSplitPair()`** 与 `sendOnBoundsChanged()`，使 `RecentTasksController` 中的 `SplitBounds`（含 `appsStackedVertically`）立即更新。
 
-#### 3.2.4 平行轴向分割条快捷胶囊菜单（`DividerResizeMenu.kt`、`DividerView.java`、`SplitWindowManager.java`）
-- **平行轴向零裁切布局**：
-  - 胶囊条沿分割条**平行方向**居中排布（厚度 `48dp`、长约 `204dp`）：左右分屏时为竖向圆角胶囊（居中于 `y = 720px`），上下分屏时为横向圆角胶囊（居中于 `x = 720px`）。即使分割条停在 `10:90` 或 `90:10` 极限边缘，菜单依然 100% 位于屏幕正中不裁切。
-  - **左右分屏 4 键**：「🔄 切上下」「⇄ 换位置」「📱 `360dp` 双机视口（开关高亮态）」「📐 `68:32` / `50:50` 快切」。
-  - **上下分屏 4 键**：「🔄 切左右」「⇄ 换位置」「🎬 `16:9` 观影（即 `SNAP_TO_2_66_33` 一键直达 / 再点回 `50:50`）」「📐 `33:67` 参考档」。
-- **触控拦截与热区加固**：
-  - 在 `DividerView.onLayout()` 中按**平行轴胶囊实际外框**（`48dp × capsuleLengthPx`）更新 `mSplitWindowManager.setTouchRegion(...)`，且 `DividerResizeMenu.isTouchInside()` 检测整个胶囊背景容器矩形（防止点击两端按钮或按钮间隙误判为 `ACTION_OUTSIDE`）；
-  - 在 `DividerView.onInterceptTouchEvent()` 中拦截 `!mInteractive`，并在 `DividerView.setInteractive(false, ...)` 与 `StageCoordinator.onKeyguardStateChanged()` 中立即调用 `hideButtons()`，杜绝过渡动画期间或锁屏下子按钮仍可被点击。
+#### 3.2.4 放大版平行轴向分割条快捷胶囊菜单（`DividerResizeMenu.kt`、`DividerView.java`、`SplitWindowManager.java`）
+- **平行轴向大触控零裁切布局**：
+  - 胶囊条沿分割条**平行方向**居中排布（厚度 **`56dp`**、内含 4 个 **`48dp × 48dp`** 大触控按钮，`24dp` 图标、`4dp` 间距、`6dp` 内边距，长约 `216dp`）：左右分屏时为竖向圆角胶囊（居中于 `y = 720px`），上下分屏时为横向圆角胶囊（居中于 `x = 720px`）。即使分割条停在 `10:90` 或 `90:10` 极限边缘，菜单依然 100% 位于屏幕正中不裁切。
+  - **左右分屏对称 4 键**：
+    1. 「🔄 切上下」（原地切换为上下分屏）
+    2. 「⇄ 换位置」（左右主副应用动画互换）
+    3. 「📐 左大右小 `68:32`」（直达 `SNAP_TO_2_66_33` 高亮；已在该档时再点恢复 `50:50`）
+    4. 「📐 左小右大 `32:68`」（直达 `SNAP_TO_2_33_66` 高亮；已在该档时再点恢复 `50:50`）
+  - **上下分屏 4 键**：
+    1. 「🔄 切左右」（原地切换为左右分屏）
+    2. 「⇄ 换位置」（上下主副应用动画互换）
+    3. 「🎬 `16:9` 观影」（直达 `SNAP_TO_2_66_33` 精确满宽 `1440×810` 零黑边观影位高亮；再点恢复 `50:50`）
+    4. 「📐 `33:67` 参考档」（直达 `SNAP_TO_2_33_66` 顶部小窗参考位高亮；再点恢复 `50:50`）
+- **触控拦截与 `12dp` 防误拖光环加固**：
+  - 在 `DividerView` 中将胶囊展开态窗口扩展与触控热区按 **`56dp` 胶囊外框 + 四周 `12dp` 防误判光环** 注入 `mSplitWindowManager.setTouchRegion(...)`：当菜单展开且手指落在胶囊或 `12dp` 边缘光环内时，拦截分割条拖拽事件以吸收手指微滑，彻底解决按钮边缘误变成拖动分割条导致点按失灵的问题；点击光环外侧仍正常立即收起胶囊。
+  - 在 `DividerView.onInterceptTouchEvent()` 中拦截 `!mInteractive`，并在 `DividerView.setInteractive(false, ...)` 与 `StageCoordinator.onKeyguardStateChanged()` 中立即调用 `hideImmediate()`，杜绝过渡动画期间或锁屏下子按钮仍可被点击。
 
 ---
 
@@ -183,12 +184,13 @@
 | 边界场景 | 防御机制与预期不变量 |
 | :--- | :--- |
 | **开关关闭 / 非方屏目标** | `config_squareSplitEnhancementsEnabled == false` 时，所有 WM Shell 代码 100% 走原生 AOSP 分支，零行为差异。 |
-| **左右紧凑视口 `sw360dp` 与高度不钳制** | `SplitLayout.setTaskBounds` 按 `312dpi` 显式写入 `smallestScreenWidthDp = 362` 与 `screenSizeDp ≈ 362×680`，突破 `TaskFragment` 的 `509dp` 父容器高度钳制，应用稳定命中 `sw360dp` 竖屏手机布局。 |
-| **退出分屏零二次重建、崩溃零残留** | `StageTaskListener.resetBounds()` 同事务清除 `setDensityDpi(DENSITY_DPI_UNDEFINED)`，避免 `738dp` 平板态闪烁；`SquareScreenCompat` 全屏规则（`tall_2_3` / `fold_600`）进退分屏 100% 正交无串扰。 |
+| **方案 B 零 `CONFIG_DENSITY` 重建 + 对称 `372dp` 视口** | 原生 `416dpi` 下 `68:32` / `32:68` 两侧一键直达 `967px = 372dp >= 360dp` 标准手机布局，微信等缓存启动 `DisplayMetrics` 的应用零白屏重建、零缩放失真。 |
+| **回桌面 / Recents 恢复任意比例与自由悬停** | `snapToTarget` 先更新 `mSplitState` 再触发 `onLayoutSizeChanged -> updateRecentTasksSplitPair()`，`SplitLayout` 持久化 `mLastCustomDividerFraction`，使 `68:32`、`32:68`、`16:9` 及任意 `SNAP_TO_NONE` 自由悬停比例回桌面后点击卡片 100% 原位恢复。 |
+| **屏内自由拖拽松手不回弹 + 显示大小调小不坍缩** | 屏内自由区 `(secondSplitTarget, secondLastSplitTarget)` 弹射速度阈值提升至 `1400dp/s`，消除手指抬起微速度误回弹 `707px`；`SplitScreenUtils.allowOffscreenRatios` 豁免 `sw >= 600dp` 限制，防止调小系统显示大小导致 5 档坍缩。 |
 | **上下分屏 `16:9` 观影 + 实体键盘盲打** | 薄候选词栏（`<= 96dp`）强制 `mTargetYOffset = 0` 且 `config_dimNonImeAttachedSide = false`：顶部 `1440×810` 视频不偏移、不变暗，分割条保持可点按，三键导航下底部聊天窗亦 0% 暗化。 |
-| **自由悬停下视频全屏按钮与磁吸手感** | `MagneticDividerUtils` 屏内磁吸半径收窄至 `20dp`；`SplitScreenFullscreenRequestHandler` 放行 `SNAP_TO_NONE` 全屏请求；`calculateNearestSnapPosition` 与 `calculateSnapTarget` 一致，零 `Log.wtf`。 |
+| **自由悬停下视频全屏按钮与磁吸手感** | `MagneticDividerUtils` 屏内磁吸半径收窄至 `20dp`；`SplitScreenFullscreenRequestHandler` 放行 `SNAP_TO_NONE` 全屏进出并原比例恢复；`calculateNearestSnapPosition` 与 `calculateSnapTarget` 一致，零 `Log.wtf`。 |
 | **轴向热切换防触控锁死与防白闪** | `isCurrentlySwapping/Flinging` 早退保护 `TouchInterceptLayer`；复位 `DividerInteractive`；走 `startResizeTransition` 遮罩过渡并同步 `updateRecentTasksSplitPair()`。 |
-| **多用户 / 工作资料 / 应用双开** | `ShellController.UserChangeListener` 切换用户时同步方向与 Stage DPI；`PendingIntent.getActivityAsUser(..., FLAG_MUTABLE, ..., entry.userHandle)` 原生兼容工作资料与双开应用分屏。 |
+| **多用户 / 工作资料 / 应用双开** | `ShellController.UserChangeListener` 切换用户时同步分屏轴向偏好；`PendingIntent.getActivityAsUser(..., FLAG_MUTABLE, ..., entry.userHandle)` 原生兼容工作资料与双开应用分屏。 |
 | **锁屏遮挡与原生 `Launcher3` 兼容** | `DividerView.onInterceptTouchEvent` + `setInteractive(false)` 自动收起并锁死胶囊按钮；切回原生 `Launcher3QuickStep` 时 WM Shell 全套分屏增强依然 100% 独立工作，无需改动 `Launcher3`。 |
 
 ---
@@ -202,8 +204,8 @@
 2. **`frameworks/base`**：
    - `core/res/res/values/config.xml` & `core/res/res/values/symbols.xml`
    - `core/java/android/provider/Settings.java`
-   - `libs/WindowManager/Shell/src/com/android/wm/shell/common/split/SquareSplitController.java`（多用户 `Settings.Secure` 偏好管理与 `312dpi` 计算）
-   - `libs/WindowManager/Shell/src/com/android/wm/shell/common/split/DividerSnapAlgorithm.java` & `MagneticDividerUtils.kt`
+   - `libs/WindowManager/Shell/src/com/android/wm/shell/common/split/SquareSplitController.java`（多用户 `Settings.Secure` 分屏轴向偏好管理）
+   - `libs/WindowManager/Shell/src/com/android/wm/shell/common/split/SplitScreenUtils.java`、`DividerSnapAlgorithm.java` & `MagneticDividerUtils.kt`
    - `libs/WindowManager/Shell/src/com/android/wm/shell/common/split/SplitLayout.java`、`SplitWindowManager.java`、`DividerView.java`、`DividerResizeMenu.kt`
    - `libs/WindowManager/Shell/src/com/android/wm/shell/splitscreen/StageCoordinator.java`、`StageTaskListener.java`、`SplitScreenFullscreenRequestHandler.kt`
    - `libs/WindowManager/Shell/res/`（胶囊菜单图标、尺寸与中英文文案）
