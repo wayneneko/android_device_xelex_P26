@@ -25,10 +25,11 @@
     <string name="bb10_swipe_to_wake_title">熄屏底部上滑唤醒</string>
     <string name="bb10_swipe_to_wake_summary">熄屏时从屏幕下沿上滑掀帘偷看或唤醒，支持传感器智能深度断电省电</string>
     <string name="bb10_swipe_wake_power_mode_title">熄屏上滑省电策略</string>
-    <string name="bb10_swipe_wake_power_mode_300">静止 5 分钟深度断电</string>
-    <string name="bb10_swipe_wake_power_mode_120">静止 2 分钟深度断电（极致省电）</string>
+    <string name="bb10_swipe_wake_power_mode_1800">智能日夜省电：暗光 1 分钟 / 亮光 30 分钟断电，充电常驻，拿起即醒（推荐）</string>
+    <string name="bb10_swipe_wake_power_mode_300">均衡省电：暗光 1 分钟 / 亮光 5 分钟断电，充电常驻，拿起即醒</string>
+    <string name="bb10_swipe_wake_power_mode_120">极致省电：暗光 1 分钟 / 亮光 2 分钟断电，充电常驻，拿起即醒</string>
     <string name="bb10_swipe_wake_power_mode_900">静止 15 分钟深度断电</string>
-    <string name="bb10_swipe_wake_power_mode_0">仅口袋与遮挡断电（平放常驻，推荐）</string>
+    <string name="bb10_swipe_wake_power_mode_0">仅口袋与遮挡断电（平放常驻）</string>
     <string name="bb10_swipe_wake_power_mode_always">始终就绪（不省电）</string>
     <string name="bb10_swipe_wake_power_mode_custom">自定义：静止 %1$d 秒深度断电</string>
     <string name="bb10_icon_pack_title">图标包</string>

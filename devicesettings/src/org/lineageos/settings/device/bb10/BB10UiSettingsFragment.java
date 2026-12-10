@@ -20,7 +20,6 @@ import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.UserHandle;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.Log;
@@ -43,10 +42,8 @@ import androidx.preference.SwitchPreferenceCompat;
 import com.android.settingslib.widget.MainSwitchPreference;
 import com.android.settingslib.widget.SettingsBasePreferenceFragment;
 
-import org.lineageos.internal.util.FileUtils;
 import org.lineageos.settings.device.R;
 
-import java.io.File;
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -67,22 +64,18 @@ public class BB10UiSettingsFragment extends SettingsBasePreferenceFragment {
     public static final String SECURE_KEY_BB10_SWIPE_TO_WAKE = "bb10_swipe_to_wake";
     public static final String SECURE_KEY_BB10_SWIPE_WAKE_POWER_MODE =
             "bb10_swipe_wake_power_mode";
+    public static final String SECURE_KEY_BB10_SWIPE_WAKE_POWER_MODE_MIGRATED_V3 =
+            "bb10_swipe_wake_power_mode_migrated_v3";
     public static final String SECURE_KEY_BB10_ICON_PACK = "bb10_icon_pack";
 
-    private static final int DEFAULT_SWIPE_WAKE_POWER_MODE_SEC = 0;
+    private static final int DEFAULT_SWIPE_WAKE_POWER_MODE_SEC = 1800;
     private static final int[] SWIPE_WAKE_POWER_MODE_VALUES = new int[] {
-            0,
+            1800,
             300,
-            900,
             120,
+            0,
             -1,
     };
-
-    private static final String TOUCH_SWIPE_WAKEUP_NODE =
-            "/sys/devices/platform/soc/11e00000.i2c/i2c-0/0-0067/swipe_wakeup_enable";
-    private static final String TOUCH_DISPLAY_INPUT_DIR =
-            "/sys/devices/platform/soc/11e00000.i2c/i2c-0/0-0067/input";
-    private static final String SWIPE_WAKEUP_NODE_NAME = "swipe_wakeup_enable";
 
     private static final String BB10_LAUNCHER_PACKAGE = "org.p26.bb10launcher";
     private static final String LAUNCHER_3_PACKAGE = "com.android.launcher3";
@@ -166,7 +159,6 @@ public class BB10UiSettingsFragment extends SettingsBasePreferenceFragment {
                 final boolean installed = isBB10LauncherInstalled(context);
                 final boolean swipeToWakeEnabled = readBB10SwipeToWakeEnabled(context);
                 updateDependentPreferences(enabled, installed, swipeToWakeEnabled);
-                syncSwipeWakeupNode(installed && enabled && swipeToWakeEnabled);
                 return true;
             });
         }
@@ -190,7 +182,6 @@ public class BB10UiSettingsFragment extends SettingsBasePreferenceFragment {
                     return false;
                 }
                 updateDependentPreferences(uiEnabled, installed, swipeEnabled);
-                syncSwipeWakeupNode(uiEnabled && swipeEnabled);
                 return true;
             });
         }
@@ -358,7 +349,6 @@ public class BB10UiSettingsFragment extends SettingsBasePreferenceFragment {
         } finally {
             mUpdatingUi = false;
         }
-        syncSwipeWakeupNode(installed && enabled && swipeToWakeEnabled);
     }
 
     private void updateDependentPreferences(boolean enabled, boolean installed,
@@ -393,10 +383,10 @@ public class BB10UiSettingsFragment extends SettingsBasePreferenceFragment {
         dismissPowerModeDialog();
 
         final CharSequence[] labels = new CharSequence[] {
-                context.getString(R.string.bb10_swipe_wake_power_mode_0),
+                context.getString(R.string.bb10_swipe_wake_power_mode_1800),
                 context.getString(R.string.bb10_swipe_wake_power_mode_300),
-                context.getString(R.string.bb10_swipe_wake_power_mode_900),
                 context.getString(R.string.bb10_swipe_wake_power_mode_120),
+                context.getString(R.string.bb10_swipe_wake_power_mode_0),
                 context.getString(R.string.bb10_swipe_wake_power_mode_always),
         };
 
@@ -441,12 +431,14 @@ public class BB10UiSettingsFragment extends SettingsBasePreferenceFragment {
             return context.getString(R.string.bb10_swipe_wake_power_mode_always);
         }
         switch (modeSec) {
+            case 1800:
+                return context.getString(R.string.bb10_swipe_wake_power_mode_1800);
+            case 900:
+                return context.getString(R.string.bb10_swipe_wake_power_mode_900);
             case 300:
                 return context.getString(R.string.bb10_swipe_wake_power_mode_300);
             case 120:
                 return context.getString(R.string.bb10_swipe_wake_power_mode_120);
-            case 900:
-                return context.getString(R.string.bb10_swipe_wake_power_mode_900);
             case 0:
                 return context.getString(R.string.bb10_swipe_wake_power_mode_0);
             default:
@@ -808,11 +800,10 @@ public class BB10UiSettingsFragment extends SettingsBasePreferenceFragment {
 
     private int readBB10SwipeWakePowerMode(@NonNull Context context) {
         try {
-            return Settings.Secure.getIntForUser(
+            return Settings.Secure.getInt(
                     context.getContentResolver(),
                     SECURE_KEY_BB10_SWIPE_WAKE_POWER_MODE,
-                    DEFAULT_SWIPE_WAKE_POWER_MODE_SEC,
-                    UserHandle.USER_CURRENT);
+                    DEFAULT_SWIPE_WAKE_POWER_MODE_SEC);
         } catch (Exception e) {
             Log.w(TAG, "Failed to read bb10_swipe_wake_power_mode", e);
             return DEFAULT_SWIPE_WAKE_POWER_MODE_SEC;
@@ -821,49 +812,20 @@ public class BB10UiSettingsFragment extends SettingsBasePreferenceFragment {
 
     private boolean writeBB10SwipeWakePowerMode(@NonNull Context context, int modeSec) {
         try {
-            return Settings.Secure.putIntForUser(
+            if (!Settings.Secure.putInt(
+                    context.getContentResolver(),
+                    SECURE_KEY_BB10_SWIPE_WAKE_POWER_MODE_MIGRATED_V3,
+                    1)) {
+                Log.e(TAG, "Failed to write " + SECURE_KEY_BB10_SWIPE_WAKE_POWER_MODE_MIGRATED_V3);
+                return false;
+            }
+            return Settings.Secure.putInt(
                     context.getContentResolver(),
                     SECURE_KEY_BB10_SWIPE_WAKE_POWER_MODE,
-                    modeSec,
-                    UserHandle.USER_CURRENT);
+                    modeSec);
         } catch (Exception e) {
             Log.e(TAG, "Failed to write bb10_swipe_wake_power_mode=" + modeSec, e);
             return false;
-        }
-    }
-
-    @Nullable
-    private static String resolveSwipeWakeupNode() {
-        if (FileUtils.isFileWritable(TOUCH_SWIPE_WAKEUP_NODE)) {
-            return TOUCH_SWIPE_WAKEUP_NODE;
-        }
-        final File[] inputs = new File(TOUCH_DISPLAY_INPUT_DIR).listFiles(
-                (dir, name) -> name.startsWith("input"));
-        if (inputs != null) {
-            for (File inputDir : inputs) {
-                final String candidate = new File(inputDir, SWIPE_WAKEUP_NODE_NAME).getPath();
-                if (FileUtils.isFileWritable(candidate)) {
-                    return candidate;
-                }
-            }
-        }
-        return null;
-    }
-
-    private static void syncSwipeWakeupNode(boolean effectiveEnabled) {
-        final String node = resolveSwipeWakeupNode();
-        if (node == null) {
-            return;
-        }
-        final String desired = effectiveEnabled ? "1" : "0";
-        if (FileUtils.isFileReadable(node)) {
-            final String current = FileUtils.readOneLine(node);
-            if (current != null && TextUtils.equals(current.trim(), desired)) {
-                return;
-            }
-        }
-        if (!FileUtils.writeLine(node, desired)) {
-            Log.w(TAG, "Failed to write swipe_wakeup_enable=" + desired + " to " + node);
         }
     }
 

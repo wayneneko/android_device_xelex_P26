@@ -25,10 +25,11 @@
     <string name="bb10_swipe_to_wake_title" translatable="true">Swipe up to wake</string>
     <string name="bb10_swipe_to_wake_summary" translatable="true">Swipe up from the bottom edge while screen is off to peek or wake, with smart sensor zero-power sleep</string>
     <string name="bb10_swipe_wake_power_mode_title" translatable="true">Swipe-to-wake standby mode</string>
-    <string name="bb10_swipe_wake_power_mode_300" translatable="true">Smart: 5 min idle deep sleep</string>
-    <string name="bb10_swipe_wake_power_mode_120" translatable="true">Ultra saver: 2 min idle deep sleep</string>
+    <string name="bb10_swipe_wake_power_mode_1800" translatable="true">Smart day/night power saving: sleep after 1 min in dark / 30 min in light, stay ready while charging, wake on lift (Recommended)</string>
+    <string name="bb10_swipe_wake_power_mode_300" translatable="true">Balanced power saving: sleep after 1 min in dark / 5 min in light, stay ready while charging, wake on lift</string>
+    <string name="bb10_swipe_wake_power_mode_120" translatable="true">Ultra power saving: sleep after 1 min in dark / 2 min in light, stay ready while charging, wake on lift</string>
     <string name="bb10_swipe_wake_power_mode_900" translatable="true">Balanced: 15 min idle deep sleep</string>
-    <string name="bb10_swipe_wake_power_mode_0" translatable="true">Pocket &amp; cover only (desk always ready, Recommended)</string>
+    <string name="bb10_swipe_wake_power_mode_0" translatable="true">Pocket &amp; cover only (desk always ready)</string>
     <string name="bb10_swipe_wake_power_mode_always" translatable="true">Always ready (no power gating)</string>
     <string name="bb10_swipe_wake_power_mode_custom" translatable="true">Custom: %1$d s idle deep sleep</string>
     <string name="bb10_icon_pack_title" translatable="true">Icon pack</string>
