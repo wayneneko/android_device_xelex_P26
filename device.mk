@@ -32,6 +32,10 @@ $(call inherit-product, packages/apps/SquareScreenCompat/square_compat.mk)
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/init/init.p26.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.p26.rc
 
+# Wi-Fi firmware config (screen-off broadcast packet drop filter)
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/wifi/wifi.cfg:$(TARGET_COPY_OUT_VENDOR)/firmware/wifi.cfg
+
 # Keylayout
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/idc/P26-keyboard.idc:$(TARGET_COPY_OUT_VENDOR)/usr/idc/P26-keyboard.idc \
