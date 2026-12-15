@@ -7,3 +7,6 @@
 
 # Screen-off bottom-edge swipe-to-wake gesture (KEY_BB10_SWIPE_WAKE = 297)
 key 297   SYSTEM_NAVIGATION_UP   WAKE
+
+# Fast early-lift screen-off swipe one-stroke commit (KEY_BB10_SWIPE_COMMIT = 298, no WAKE)
+key 298   SYSTEM_NAVIGATION_UP

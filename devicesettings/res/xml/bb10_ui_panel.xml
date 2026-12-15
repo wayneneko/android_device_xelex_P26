@@ -20,11 +20,6 @@
         android:persistent="false" />
 
     <Preference
-        android:key="bb10_swipe_wake_power_mode"
-        android:title="@string/bb10_swipe_wake_power_mode_title"
-        android:persistent="false" />
-
-    <Preference
         android:key="bb10_icon_pack"
         android:title="@string/bb10_icon_pack_title"
         android:persistent="false" />

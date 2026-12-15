@@ -56,26 +56,12 @@ public class BB10UiSettingsFragment extends SettingsBasePreferenceFragment {
 
     private static final String KEY_BB10_UI_ENABLED = "bb10_ui_enabled";
     private static final String KEY_BB10_SWIPE_TO_WAKE = "bb10_swipe_to_wake";
-    private static final String KEY_BB10_SWIPE_WAKE_POWER_MODE = "bb10_swipe_wake_power_mode";
     private static final String KEY_BB10_ICON_PACK = "bb10_icon_pack";
     private static final String KEY_BB10_LAUNCHER_SETTINGS = "bb10_launcher_settings";
 
     private static final String SECURE_KEY_BB10_UI_ENABLED = "bb10_ui_enabled";
     public static final String SECURE_KEY_BB10_SWIPE_TO_WAKE = "bb10_swipe_to_wake";
-    public static final String SECURE_KEY_BB10_SWIPE_WAKE_POWER_MODE =
-            "bb10_swipe_wake_power_mode";
-    public static final String SECURE_KEY_BB10_SWIPE_WAKE_POWER_MODE_MIGRATED_V3 =
-            "bb10_swipe_wake_power_mode_migrated_v3";
     public static final String SECURE_KEY_BB10_ICON_PACK = "bb10_icon_pack";
-
-    private static final int DEFAULT_SWIPE_WAKE_POWER_MODE_SEC = 1800;
-    private static final int[] SWIPE_WAKE_POWER_MODE_VALUES = new int[] {
-            1800,
-            300,
-            120,
-            0,
-            -1,
-    };
 
     private static final String BB10_LAUNCHER_PACKAGE = "org.p26.bb10launcher";
     private static final String LAUNCHER_3_PACKAGE = "com.android.launcher3";
@@ -111,11 +97,9 @@ public class BB10UiSettingsFragment extends SettingsBasePreferenceFragment {
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private MainSwitchPreference mMainSwitch;
     private SwitchPreferenceCompat mSwipeToWakePref;
-    private Preference mSwipeWakePowerModePref;
     private Preference mIconPackPref;
     private Preference mLauncherSettingsPref;
     private AlertDialog mIconPackDialog;
-    private AlertDialog mPowerModeDialog;
     private boolean mPackageReceiverRegistered;
     private boolean mUpdatingUi;
 
@@ -139,7 +123,6 @@ public class BB10UiSettingsFragment extends SettingsBasePreferenceFragment {
 
         mMainSwitch = findPreference(KEY_BB10_UI_ENABLED);
         mSwipeToWakePref = findPreference(KEY_BB10_SWIPE_TO_WAKE);
-        mSwipeWakePowerModePref = findPreference(KEY_BB10_SWIPE_WAKE_POWER_MODE);
         mIconPackPref = findPreference(KEY_BB10_ICON_PACK);
         mLauncherSettingsPref = findPreference(KEY_BB10_LAUNCHER_SETTINGS);
 
@@ -186,13 +169,6 @@ public class BB10UiSettingsFragment extends SettingsBasePreferenceFragment {
             });
         }
 
-        if (mSwipeWakePowerModePref != null) {
-            mSwipeWakePowerModePref.setOnPreferenceClickListener(preference -> {
-                showSwipeWakePowerModeDialog();
-                return true;
-            });
-        }
-
         if (mIconPackPref != null) {
             mIconPackPref.setOnPreferenceClickListener(preference -> {
                 showIconPackPickerDialog();
@@ -225,10 +201,6 @@ public class BB10UiSettingsFragment extends SettingsBasePreferenceFragment {
                         false,
                         mSettingObserver);
                 context.getContentResolver().registerContentObserver(
-                        Settings.Secure.getUriFor(SECURE_KEY_BB10_SWIPE_WAKE_POWER_MODE),
-                        false,
-                        mSettingObserver);
-                context.getContentResolver().registerContentObserver(
                         Settings.Secure.getUriFor(SECURE_KEY_BB10_ICON_PACK),
                         false,
                         mSettingObserver);
@@ -249,7 +221,6 @@ public class BB10UiSettingsFragment extends SettingsBasePreferenceFragment {
     @Override
     public void onStop() {
         dismissIconPackDialog();
-        dismissPowerModeDialog();
         final Context context = getContext();
         if (context != null) {
             try {
@@ -306,19 +277,6 @@ public class BB10UiSettingsFragment extends SettingsBasePreferenceFragment {
         }
     }
 
-    private void dismissPowerModeDialog() {
-        if (mPowerModeDialog != null) {
-            try {
-                if (mPowerModeDialog.isShowing()) {
-                    mPowerModeDialog.dismiss();
-                }
-            } catch (Exception ignored) {
-            } finally {
-                mPowerModeDialog = null;
-            }
-        }
-    }
-
     private void refreshUiState() {
         final Context context = getContext();
         if (context == null) {
@@ -327,7 +285,6 @@ public class BB10UiSettingsFragment extends SettingsBasePreferenceFragment {
         final boolean installed = isBB10LauncherInstalled(context);
         final boolean enabled = installed && readBB10UiEnabled(context);
         final boolean swipeToWakeEnabled = readBB10SwipeToWakeEnabled(context);
-        final String powerModeSummary = resolveSwipeWakePowerModeSummary(context);
         final String iconPackSummary = resolveActiveIconPackSummary(context);
 
         mUpdatingUi = true;
@@ -337,9 +294,6 @@ public class BB10UiSettingsFragment extends SettingsBasePreferenceFragment {
                 if (mMainSwitch.isChecked() != enabled) {
                     mMainSwitch.setChecked(enabled);
                 }
-            }
-            if (mSwipeWakePowerModePref != null) {
-                mSwipeWakePowerModePref.setSummary(powerModeSummary);
             }
             if (mIconPackPref != null) {
                 mIconPackPref.setEnabled(installed);
@@ -364,85 +318,11 @@ public class BB10UiSettingsFragment extends SettingsBasePreferenceFragment {
                     mSwipeToWakePref.setChecked(checked);
                 }
             }
-            if (mSwipeWakePowerModePref != null) {
-                mSwipeWakePowerModePref.setEnabled(installed && enabled && swipeToWakeEnabled);
-            }
             if (mLauncherSettingsPref != null) {
                 mLauncherSettingsPref.setEnabled(installed && enabled);
             }
         } finally {
             mUpdatingUi = prevUpdating;
-        }
-    }
-
-    private void showSwipeWakePowerModeDialog() {
-        final Context context = getActivity();
-        if (context == null) {
-            return;
-        }
-        dismissPowerModeDialog();
-
-        final CharSequence[] labels = new CharSequence[] {
-                context.getString(R.string.bb10_swipe_wake_power_mode_1800),
-                context.getString(R.string.bb10_swipe_wake_power_mode_300),
-                context.getString(R.string.bb10_swipe_wake_power_mode_120),
-                context.getString(R.string.bb10_swipe_wake_power_mode_0),
-                context.getString(R.string.bb10_swipe_wake_power_mode_always),
-        };
-
-        final int currentMode = readBB10SwipeWakePowerMode(context);
-        int checkedIndex = -1;
-        if (currentMode < 0) {
-            checkedIndex = 4;
-        } else {
-            for (int i = 0; i < SWIPE_WAKE_POWER_MODE_VALUES.length; i++) {
-                if (SWIPE_WAKE_POWER_MODE_VALUES[i] == currentMode) {
-                    checkedIndex = i;
-                    break;
-                }
-            }
-        }
-
-        final AlertDialog dialog = new AlertDialog.Builder(context)
-                .setTitle(R.string.bb10_swipe_wake_power_mode_title)
-                .setSingleChoiceItems(labels, checkedIndex, (d, which) -> {
-                    if (which >= 0 && which < SWIPE_WAKE_POWER_MODE_VALUES.length) {
-                        writeBB10SwipeWakePowerMode(context, SWIPE_WAKE_POWER_MODE_VALUES[which]);
-                        refreshUiState();
-                    }
-                    d.dismiss();
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-
-        dialog.setOnDismissListener(d -> {
-            if (mPowerModeDialog == d) {
-                mPowerModeDialog = null;
-            }
-        });
-        mPowerModeDialog = dialog;
-        dialog.show();
-    }
-
-    @NonNull
-    private String resolveSwipeWakePowerModeSummary(@NonNull Context context) {
-        final int modeSec = readBB10SwipeWakePowerMode(context);
-        if (modeSec < 0) {
-            return context.getString(R.string.bb10_swipe_wake_power_mode_always);
-        }
-        switch (modeSec) {
-            case 1800:
-                return context.getString(R.string.bb10_swipe_wake_power_mode_1800);
-            case 900:
-                return context.getString(R.string.bb10_swipe_wake_power_mode_900);
-            case 300:
-                return context.getString(R.string.bb10_swipe_wake_power_mode_300);
-            case 120:
-                return context.getString(R.string.bb10_swipe_wake_power_mode_120);
-            case 0:
-                return context.getString(R.string.bb10_swipe_wake_power_mode_0);
-            default:
-                return context.getString(R.string.bb10_swipe_wake_power_mode_custom, modeSec);
         }
     }
 
@@ -794,37 +674,6 @@ public class BB10UiSettingsFragment extends SettingsBasePreferenceFragment {
                     enabled ? 1 : 0);
         } catch (Exception e) {
             Log.e(TAG, "Failed to write bb10_swipe_to_wake=" + enabled, e);
-            return false;
-        }
-    }
-
-    private int readBB10SwipeWakePowerMode(@NonNull Context context) {
-        try {
-            return Settings.Secure.getInt(
-                    context.getContentResolver(),
-                    SECURE_KEY_BB10_SWIPE_WAKE_POWER_MODE,
-                    DEFAULT_SWIPE_WAKE_POWER_MODE_SEC);
-        } catch (Exception e) {
-            Log.w(TAG, "Failed to read bb10_swipe_wake_power_mode", e);
-            return DEFAULT_SWIPE_WAKE_POWER_MODE_SEC;
-        }
-    }
-
-    private boolean writeBB10SwipeWakePowerMode(@NonNull Context context, int modeSec) {
-        try {
-            if (!Settings.Secure.putInt(
-                    context.getContentResolver(),
-                    SECURE_KEY_BB10_SWIPE_WAKE_POWER_MODE_MIGRATED_V3,
-                    1)) {
-                Log.e(TAG, "Failed to write " + SECURE_KEY_BB10_SWIPE_WAKE_POWER_MODE_MIGRATED_V3);
-                return false;
-            }
-            return Settings.Secure.putInt(
-                    context.getContentResolver(),
-                    SECURE_KEY_BB10_SWIPE_WAKE_POWER_MODE,
-                    modeSec);
-        } catch (Exception e) {
-            Log.e(TAG, "Failed to write bb10_swipe_wake_power_mode=" + modeSec, e);
             return false;
         }
     }
