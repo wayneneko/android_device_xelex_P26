@@ -48,6 +48,7 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     FrameworksResDevice \
     LineageSDKResDevice \
+    SettingsProviderResDevice \
     SettingsResDevice \
     SystemUIOverlayTarget
 
