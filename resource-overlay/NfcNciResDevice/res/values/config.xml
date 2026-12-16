@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Enable screen-on-only (Secure NFC) support and default it on for standby power savings -->
+    <bool name="enable_secure_nfc_support">true</bool>
+    <bool name="secure_nfc_default">true</bool>
+</resources>

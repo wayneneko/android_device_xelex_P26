@@ -12,6 +12,12 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/audio/audio_param/PlaybackVolAna_AudioParam.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_param/PlaybackVolAna_AudioParam.xml \
     $(LOCAL_PATH)/configs/audio/firmware/ocs72xxx_p26_cf.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/ocs72xxx_p26_cf.bin
 
+# ST21NFC power-saving overrides (disable FW debug traces & screen-off/switch-off CE)
+# (must precede common.mk / vendor.mk so first-match-wins PRODUCT_COPY_FILES takes effect)
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/nfc/libnfc-hal-st.conf:$(TARGET_COPY_OUT_VENDOR)/etc/libnfc-hal-st.conf \
+    $(LOCAL_PATH)/configs/nfc/libnfc-nci.conf:$(TARGET_COPY_OUT_VENDOR)/etc/libnfc-nci.conf
+
 # Inherit from xelex mt6789-common
 $(call inherit-product, device/xelex/mt6789-common/common.mk)
 
@@ -48,6 +54,7 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     FrameworksResDevice \
     LineageSDKResDevice \
+    NfcNciResDevice \
     SettingsProviderResDevice \
     SettingsResDevice \
     SystemUIOverlayTarget
