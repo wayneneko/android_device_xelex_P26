@@ -52,6 +52,7 @@ PRODUCT_COPY_FILES += \
 
 # Overlays
 PRODUCT_PACKAGES += \
+    CarrierConfigResDevice \
     FrameworksResDevice \
     LineageSDKResDevice \
     NfcNciResDevice \
